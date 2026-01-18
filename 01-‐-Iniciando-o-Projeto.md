@@ -1,11 +1,11 @@
 # Pré-requisitos
 Para desenvolver esse projeto vamos precisar apenas do:
-* Python
+* Python 3.10+
 * VsCode com a extensão Python da Microsoft
 
 
-# Estrutura do projeto
-Vamos usar a convenção _src layout_ para organizar nosso projeto. Teremos a pasta `src` para conter o código do compilador, a pasta `tests` para o caso de precisarmos fazer algum teste unitário, e a pasta 'tests/inputs' para guardarmos os códigos fontes que servirão de entrada para o compilador durante os testes. Portanto, crie uma pasta para o projeto chamada `dl-lang`, abra-a no VsCode e crie nela a seguinte estrutura:
+# Criando e estruturando do projeto
+Vamos usar a convenção _src layout_ para organizar nosso projeto. Teremos a pasta `src` para conter o código do compilador, a pasta `tests` para o caso de precisarmos fazer algum teste unitário, e a pasta 'tests/inputs' para guardar os códigos fontes que servirão de entrada para o compilador durante os testes. Portanto, crie uma pasta para o projeto chamada `dl-lang`, abra-a no VsCode e crie nela a seguinte estrutura:
 
 ```
 dl-lang
@@ -133,4 +133,4 @@ Se quisermos executar o projeto mais rapidamente usando os botões ou atalhos do
 }
 ```
 
-Agora podemos executar nosso programa a qualquer momento com o atalho Ctrl+F5
+Agora podemos executar nosso programa a qualquer momento com o atalho Ctrl+F5.
