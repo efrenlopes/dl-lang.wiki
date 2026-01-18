@@ -3,10 +3,10 @@
 ## Pré-requisitos
 Para desenvolver esse projeto vamos precisar apenas do:
 * Python
-* VsCode com a extesão Python da Microsoft
+* VsCode com a extensão Python da Microsoft
 
 ## Estruturando o projeto
-Crie uma pasta para o projeto chamada `dl-lang`, abra-a no VsCode e crie nela a seguinte estrutura:
+Vamos usar a convenção _src layout_ para organizar nosso projeto. Portanto, crie uma pasta para o projeto chamada `dl-lang`, abra-a no VsCode e crie nela a seguinte estrutura:
 
 ```
 dl-lang\
@@ -26,7 +26,7 @@ if __name__ == "__main__":
 Para executar o projeto, abra o terminal do VsCode e a partir da pasta `dl-lang`, faça:
 
 ```bash
-PYTHONPATH=src python -m dl
+python -m src.dl
 ```
 
-Se você vir no terminal a saída `Hello compiler!` então está tudo certo.
+Se você vir no terminal a saída **Hello compiler!** então está tudo certo.
