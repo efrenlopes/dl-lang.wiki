@@ -22,8 +22,8 @@ Vamos modificar o arquivo `__main__.py` para receber o caminho de um arquivo com
 
 <table width="100%">
 <tr>
-<th width="50%">Json 1</th>
-<th width="50%">Markdown</th>
+<th width="50%"> Código </th>
+<th width="50%"> Diff </th>
 </tr>
 <tr>
 <td>
@@ -31,10 +31,11 @@ Vamos modificar o arquivo `__main__.py` para receber o caminho de um arquivo com
 ```python
 import sys
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     #Entrada
     if len(sys.argv) != 2:
-        print("Argumentos inválidos! Esperado um caminho de arquivo para um programa na linguagem DL.")
+        print('Argumentos inválidos! Esperado um caminho ' +
+              'de arquivo para um programa na linguagem DL.')
         exit()
     file_input = sys.argv[1]
     print(file_input)
@@ -47,11 +48,12 @@ if __name__ == "__main__":
 ```diff
 +import sys
 +
- if __name__ == "__main__":
+ if __name__ == '__main__':
 -    print('Hello compiler!')
 +    #Entrada
 +    if len(sys.argv) != 2:
-+        print("Argumentos inválidos! Esperado um caminho de arquivo para um programa na linguagem DL.")
++       print('Argumentos inválidos! Esperado um caminho ' +
++             'de arquivo para um programa na linguagem DL.')
 +        exit()
 +    file_input = sys.argv[1]
 +    print(file_input)
@@ -61,3 +63,37 @@ if __name__ == "__main__":
 
 </tr>
 </table>
+
+Agora ao executarmos o código sem argumentos, obtemos uma mensagem de erro, mas se recebermos o argumento, o texto do argumento é impresso no terminal.
+
+```bash
+$ python -m src.dl
+Argumentos inválidos! Esperado um caminho de arquivo para um programa na linguagem DL.
+$ python -m src.dl tests/inputs/prog.dl
+tests/inputs/prog.dl
+``` 
+
+# Execução pela IDE
+
+Se quisermos executar o projeto mais rapidamente usando os botões ou atalhos do VsCode, a partir do menu lateral esquerdo do VsCode, acessamos a opção **Run and Debug -> create a launch.json file -> Python Debugger -> Python File** e deixe-o com o seguinte conteúdo:
+
+```json
+{
+    "version": "0.2.0",
+    "configurations": [
+
+        {
+            "name": "Python Debugger: dl (module)",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "src.dl",
+            "args": [
+                "tests/inputs/prog.dl"
+            ],
+            "console": "integratedTerminal"
+        }
+    ]
+}
+```
+
+Agora podemos executar nosso programa a qualquer momento com o atalho Ctrl+F5
