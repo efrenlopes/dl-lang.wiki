@@ -22,7 +22,7 @@ dl-lang
 O arquivo `__main__.py` é o ponto de entrada do módulo, para vermos se está tudo funcionando, coloque o seguinte código nele:
 
 ```python
-if __name__ == "__main__":
+if __name__ == '__main__':
     print('Hello compiler!')
 ```
 
