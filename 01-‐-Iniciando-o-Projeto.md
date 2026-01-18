@@ -9,7 +9,6 @@ Vamos usar a convenção _src layout_ para organizar nosso projeto. Teremos a pa
 
 ```
 dl-lang
-├── README.md
 ├── src/
 │   └── dl/
 │       └── __main__.py
