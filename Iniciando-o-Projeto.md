@@ -5,7 +5,8 @@ Para desenvolver esse projeto vamos precisar apenas do:
 * Python
 * VsCode com a extensão Python da Microsoft
 
-## Estruturando o projeto
+
+## Estrutura do projeto
 Vamos usar a convenção _src layout_ para organizar nosso projeto. Portanto, crie uma pasta para o projeto chamada `dl-lang`, abra-a no VsCode e crie nela a seguinte estrutura:
 
 ```
@@ -23,6 +24,8 @@ if __name__ == "__main__":
     print('Hello compiler!')
 ```
 
+
+## Executar
 Para executar o projeto, abra o terminal do VsCode e a partir da pasta `dl-lang`, faça:
 
 ```bash
