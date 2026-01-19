@@ -3,7 +3,7 @@
 ## Entrada e saída da análise léxica
 A **Análise Léxica** é a primeira etapa do processo de compilação que consiste em percorrer todo o código-fonte para gerar uma sequência de _tokens_ que representam as menores unidades significativas da linguagem. Um componente chamado **_lexer_** é o responsável por fazer a análise léxica e ele tem como entrada o código-fonte e como saída a sequência de _tokens_.
 
-Um _token_ é uma estrutura formada por um tipo e um valor, geralmente sendo representados na forma $<tag,~lexema>$. A _tag_ é um símbolo abstrato que define um tipo para o lexema, que por sua vez é uma sequência de texto do código-fonte com um padrão específico. O _token_ também pode guardar a linha no qual o lexema foi encontrado dentro do código-fonte. A seguir vemos a sequência de tokens que deve ser gerada para o código-fonte em linguagem DL dado como exemplo.
+Um _token_ é uma estrutura formada por um tipo e um valor, geralmente sendo representados na forma `<tag,lexema>`. A _tag_ é um símbolo abstrato que define um tipo para o lexema, que por sua vez é uma sequência de texto do código-fonte com um padrão específico. O _token_ também pode guardar a linha no qual o lexema foi encontrado dentro do código-fonte. A seguir vemos a sequência de tokens que deve ser gerada para o código-fonte em linguagem DL dado como exemplo.
 
 <table width="100%">
 <tr>
@@ -182,3 +182,131 @@ class Lexer:
         return Token(Tag.UNK, unk, self.line)
 ```
 
+O método `__init__()` recebe como argumento o nome do arquivo a ser processado. O atributo `line` manterá o controle da contagem de linhas e o atributo `peek` guarda o último caractere lido. O método `__next_char()` faz o controle da contagem das linhas e, principalmente, lê o próximo caractere do arquivo, guardando esse valor em `peek`.
+
+O método mais importante de `Lexer` é o `next_token()`, pois é nele que os padrões são verificados e os _tokens_ são criados e retornados. É nele também que ignoramos espaços em branco e comentários.
+
+
+Sempre que precisamos de um novo _token_, chamamos `next_token()`. A cada chamada ele deve ignorar os espaços em branco, encontrar um padrão e retornar o _token_ correspondente. O primeiro comando `while` desse método está sendo responsável por ignorar os espaços em branco, pois ele só para quando encontra um caractere que não é considerado espaço em branco, avançando para a verificação dos padrões.
+
+Por enquanto, estamos apenas verificando os padrões mais simples, esses padrões são apenas um ou dois carateres em ordem. Então para gerar um _token_ `<SUM>`, por exemplo, basta: (i) verificar se o caractere atual é `'+'`; (ii) avançar para o próximo caractere; (iii) criar e retornar o _token_. É importante lembrar de avançar para o próximo caractere sempre depois que o caractere atual for processado.
+
+No caso de padrões com o mesmo prefixo, como `'='` e '`==`', só podemos retornar um _token_ `<ASSIGN>` depois de confirmar que o próximo caractere não forma o padrão do _token_ `<EQ>`. Note que quando um _token_ `<ASSIGN>` é retornado, antes não há avanço para o próximo caractere, isso acontece porque o caractere atual não faz parte desse _token_, sendo deixado para a próxima chamada.
+
+Se o padrão encontrado na entrada não for reconhecido, o método `next_token()` retorna um _token_ desconhecido (_tag_ `UNK`), implicando em um erro léxico.
+
+
+# Testando o _lexer_
+
+Nesse momento o _lexer_ já deve poder gerar alguns _tokens_ de um código-fonte na linguagem DL. Para verificar isso, vamos novamente alterar o arquivo `__main__.py`, deixando-o da seguinte forma:
+
+```python
+import sys
+from dl.lex.lexer import Lexer, Tag
+
+if __name__ == '__main__':
+    #Entrada
+    if len(sys.argv) != 2:
+        print('Argumentos inválidos! Esperado um caminho ' +
+              'de arquivo para um programa na linguagem DL.')
+        exit()
+    file_input = sys.argv[1]
+
+    #Análise Léxica
+    lexer = Lexer(file_input)
+    token = lexer.next_token()
+    while token.tag != Tag.EOF:
+        print(token)
+        token = lexer.next_token()
+```
+
+Agora execute o projeto e note que vários _tokens_ são impressos no terminal, sendo que a maioria deles é de tipo desconhecido. Verifique se os tipos de _tokens_ que já implementamos estão listados de acordo. Daqui pra frente vamos adicionar os tipos de _tokens_ que estão faltando.
+
+
+# _Tokens_ para literais numéricos
+
+A linguagem DL tem dois literais numéricos que queremos reconhecer: `inteiro` e `real`. Nessa linguagem, um lexema do tipo inteiro tem o padrão `digit+`, ou seja, uma sequência de um ou mais dígitos. Já o lexema do tipo real tem o padrão `digit+ . digit*` que é uma sequência de um ou mais dígitos concatenada com um ponto que por sua vez é concatenado com zero ou mais dígitos.
+
+Sempre que quisermos gerar _tokens_ de tipos novos no nosso _lexer_ precisamos: (i) adicionar a nova _tag_ na classe `Tag`; (ii) verificar o padrão e criar o _token_ no método `next_token()` da classe `Lexer`.
+
+ Então para reconhecer os literais numéricos precisamos adicionar as _tags_ correspondentes na enumeração da classe `Tag` da seguinte forma:
+
+```python
+class Tag(Enum):
+    ...
+    #Literais numéricos
+    LIT_INT = auto()
+    LIT_REAL = auto()
+    ...
+```
+
+Agora no método `next_token()` da classe `Lexer` vamos adicionar um caso padrão na cláusula `match` para tratar os lexemas com padrões mais complexos. Acrescente esse novo caso de acordo com o código abaixo:
+
+```python
+class Lexer:
+    ...
+    def next_token(self):
+        pass 
+        ...
+        match self.peek: 
+            ...
+            case _:
+                lex = ''
+                if self.peek.isdigit():
+                    while self.peek.isdigit():
+                        lex += self.peek
+                        next_char()
+                    if self.peek != '.':
+                        return Token(Tag.LIT_INT, lex, self.line)
+                    
+                    while True:
+                        lex += self.peek
+                        next_char()
+                        if not self.peek.isdigit():
+                            break
+                    return Token(Tag.LIT_REAL, lex, self.line)
+            ...
+```
+
+Ao chamar o método `next_token()`, o fluxo de execução cai no caso padrão quando o caractere mais recente lido do código-fonte é um dígito, a partir daí todos os dígitos subsequentes são concatenados formando lexema de dígitos como `'1024'`, por exemplo. Quando o primeiro caractere não numérico é encontrado, temos duas possibilidades:
+- Se esse caractere não é um ponto, então o lexema tem um padrão `LIT_INT`;
+- Caso contrário, o ponto também é concatenado ao lexema e depois dele todos os dígitos numéricos subsequentes, formando no final um lexema com um padrão `LIT_REAL`.
+
+Execute o projeto e note que agora os literais inteiros e reais presentes no código-fonte têm os seus respectivos _tokens_ reconhecidos e listados na saída.
+
+
+# _Tokens_ para identificadores
+
+Os identificadores (_tag_ `ID`) são unidades do código que dão nomes às variáveis, contantes, funções e etc. Os identificadores aqui têm o padrão `(letter | _) (letter | _)*`. Então vamos adicionar o _tag_ `ID` na classe `Tag` da seguinte forma:
+
+```python
+class Tag(Enum):
+    ...
+    ID = auto()
+    ...
+```
+
+Agora no método `next_token()` da classe `Lexer`, acrecente uma cláusula `elif` ao `if` que verifica os dígitos com o seguinte código:
+
+```python
+class Lexer:
+    ...
+    def next_token(self):
+        pass 
+        ...
+        match self.peek: 
+            ...
+            case _:
+                lex = ''
+                if self.peek.isdigit():
+                    ...
+                    return Token(Tag.LIT_REAL, lex, self.line)
+                elif ( self.__peek.isalpha() or self.__peek == '_' ):
+                    while( self.__peek.isalnum() or self.__peek == '_' ):
+                        lex += self.__peek
+                        next_char()
+                    if ( lex in self.__words ):
+                        return Token(self.__words[lex], lex, self.line)
+                    return Token(Tag.ID, lex, self.line)                
+            ...
+```
