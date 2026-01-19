@@ -94,7 +94,7 @@ tests/inputs/prog.dl
 
 ## Execução pela IDE
 
-Se quisermos executar o projeto mais rapidamente usando os botões ou atalhos do VsCode, a partir do menu lateral esquerdo do VsCode, acessamos a opção **Run and Debug -> create a launch.json file -> Python Debugger -> Python File** e deixe-o com o seguinte conteúdo:
+Para executarmos o projeto mais rapidamente usando os botões ou atalhos do VsCode, a partir do menu lateral esquerdo do VsCode, acessamos a opção **Run and Debug -> create a launch.json file -> Python Debugger -> Python File** e deixe-o com o seguinte conteúdo:
 
 ```json
 {
@@ -105,7 +105,7 @@ Se quisermos executar o projeto mais rapidamente usando os botões ou atalhos do
             "name": "Python Debugger: dl (module)",
             "type": "debugpy",
             "request": "launch",
-            "module": "src.dl",
+            "module": "dl",
             "env": {
                 "PYTHONPATH": "src"
             },            
