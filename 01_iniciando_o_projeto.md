@@ -1,4 +1,4 @@
-#Iniciando o projeto
+# Iniciando o projeto
 
 ## Pré-requisitos
 Para desenvolver esse projeto vamos precisar apenas do:
