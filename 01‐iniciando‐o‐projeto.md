@@ -1,10 +1,12 @@
-# Pré-requisitos
+#Iniciando o projeto
+
+## Pré-requisitos
 Para desenvolver esse projeto vamos precisar apenas do:
 * Python 3.10+
 * VsCode com a extensão Python da Microsoft
 
 
-# Criando e estruturando do projeto
+## Criando e estruturando do projeto
 Vamos usar a convenção _src layout_ para organizar nosso projeto. Teremos a pasta `src` para conter o código do compilador, a pasta `tests` para o caso de precisarmos fazer algum teste unitário, e a pasta 'tests/inputs' para guardar os códigos fontes que servirão de entrada para o compilador durante os testes. Portanto, crie uma pasta para o projeto chamada `dl-lang`, abra-a no VsCode e crie nela a seguinte estrutura:
 
 ```
@@ -24,7 +26,7 @@ if __name__ == '__main__':
 ```
 
 
-# Executar
+## Executar
 Para executar o projeto, abra o terminal do VsCode e a partir da pasta `dl-lang`, faça:
 
 ```bash
@@ -34,7 +36,7 @@ python -m src.dl
 Se você vir no terminal a saída **Hello compiler!** então está tudo certo.
 
 
-# Código fonte de entrada
+## Código fonte de entrada
 
 No contexto de compiladores, o código fonte (ou _source code_) se refere ao código dado como entrada para o compilador processar. Nesse caso, vamos precisar passar um arquivo contendo esse código como argumento para o compilador no momento da sua execução.
 
@@ -109,7 +111,7 @@ $ python -m src.dl tests/inputs/prog.dl
 tests/inputs/prog.dl
 ``` 
 
-# Execução pela IDE
+## Execução pela IDE
 
 Se quisermos executar o projeto mais rapidamente usando os botões ou atalhos do VsCode, a partir do menu lateral esquerdo do VsCode, acessamos a opção **Run and Debug -> create a launch.json file -> Python Debugger -> Python File** e deixe-o com o seguinte conteúdo:
 
@@ -134,4 +136,4 @@ Se quisermos executar o projeto mais rapidamente usando os botões ou atalhos do
 
 Agora podemos executar nosso programa a qualquer momento com o atalho Ctrl+F5.
 
-[Análise Léxica](02:-Análise-Léxica)
+[Análise Léxica](02-analise-lexica)
