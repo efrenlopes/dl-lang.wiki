@@ -110,6 +110,7 @@ Agora ao executarmos o código sem argumentos, obtemos uma mensagem de erro, mas
 ```bash
 $ PYTHONPATH=src python -m dl
 Argumentos inválidos! Esperado um caminho de arquivo para um programa na linguagem DL.
+
 $ PYTHONPATH=src python -m dl tests/inputs/prog.dl
 tests/inputs/prog.dl
 ``` 
