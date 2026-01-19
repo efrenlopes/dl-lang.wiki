@@ -34,7 +34,7 @@ PYTHONPATH=src python -m dl
 
 se estiver usando o Windows rode o comando
 ```powershell
-$env:PYTHONPATH="src"; python -m dl tests/inputs/prog.dl
+$env:PYTHONPATH="src"; python -m dl
 ```
 
 Se você vir no terminal a saída **Hello compiler!** então está tudo certo.
