@@ -63,31 +63,6 @@ fim.
 Vamos modificar o arquivo `__main__.py` para receber o caminho de um arquivo como argumento do sistema.
 
 
-<table width="100%">
-<tr>
-<th width="50%"> Código </th>
-<th width="50%"> Diff </th>
-</tr>
-<tr>
-<td>
-
-```python
-import sys
-
-if __name__ == '__main__':
-    #Entrada
-    if len(sys.argv) != 2:
-        print('Argumentos inválidos! Esperado um caminho ' +
-              'de arquivo para um programa na linguagem DL.')
-        exit()
-    file_input = sys.argv[1]
-    print(file_input)
-```
-
-</td>
-
-<td>
-
 ```diff
 +import sys
 +
@@ -102,17 +77,17 @@ if __name__ == '__main__':
 +    print(file_input)
 ```
 
-</td>
+Se executarmos o projeto sem passar o argumento, obtemos uma mensagem de erro, como no caso abaixo.
 
-</tr>
-</table>
-
-Agora ao executarmos o código sem argumentos, obtemos uma mensagem de erro, mas se recebermos o argumento, o texto do argumento é impresso no terminal.
 
 ```bash
 $ PYTHONPATH=src python -m dl
 Argumentos inválidos! Esperado um caminho de arquivo para um programa na linguagem DL.
+```
 
+Mas se executarmos o projeto passando corretamente o argumento, o texto desse argumento é impresso no terminal, como no caso abaixo.
+
+```bash
 $ PYTHONPATH=src python -m dl tests/inputs/prog.dl
 tests/inputs/prog.dl
 ``` 
@@ -143,6 +118,6 @@ Se quisermos executar o projeto mais rapidamente usando os botões ou atalhos do
 }
 ```
 
-Agora podemos executar nosso programa a qualquer momento com o atalho Ctrl+F5.
+Com isso podemos executar nosso programa a qualquer momento com o atalho Ctrl+F5.
 
 [Análise Léxica](02_analise_lexica)
