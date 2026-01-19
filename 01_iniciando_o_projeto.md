@@ -51,7 +51,6 @@ programa area_circulo inicio
         area = 3.1415 * raio * raio;
         escreva(area);
     fim;
-    escreva(area);
 fim.
 ```
 
