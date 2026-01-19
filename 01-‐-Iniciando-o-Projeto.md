@@ -133,3 +133,5 @@ Se quisermos executar o projeto mais rapidamente usando os botões ou atalhos do
 ```
 
 Agora podemos executar nosso programa a qualquer momento com o atalho Ctrl+F5.
+
+[Análise Léxica](02--Análise-Léxica)
