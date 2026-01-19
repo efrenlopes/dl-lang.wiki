@@ -15,13 +15,15 @@ Um _token_ é uma estrutura formada por um tipo e um valor, geralmente sendo rep
 
 ```text
 programa area_circulo inicio
-    inteiro raio;
-    raio = 5;
-    se (raio > 1 | raio == 1) inicio
-        real area;
-        area = 3.1415 * raio * raio;
-        escreva(area);
-    fim;
+  inteiro raio;
+  booleano positivo;
+  area = 5;
+  positivo = (raio > 1 | raio == 1);
+  se (positivo == verdade) inicio
+    real area;
+    area = 3.1415 * raio * raio;
+    escreva(area);
+  fim;
 fim.
 ```
 
@@ -32,8 +34,10 @@ fim.
 ```text
 <PROGRAM> <ID,'area_circulo'> <BEGIN>
 <INT> <ID,'raio> <SEMI>
+<BOOL> <ID, 'positivo'> <SEMI>
 <ID,'raio'> <ASSIGN> <LIT_INT,'5'> <SEMI>
-<IF> <LPAREN> <ID,'raio'> <GT> <LIT_INT,'1'> <OR> <ID,'raio'> <EQ> <LIT_INT,'1'> <RPAREN> <BEGIN>
+<ID, 'positivo'> <ASSIGN> <LPAREN> <ID,'raio'> <GT> <LIT_INT,'1'> <OR> <ID,'raio'> <EQ> <LIT_INT,'1'> <RPAREN> <SEMI>
+<IF> <LPAREN> <ID,'positivo'> <EQ> <LIT_TRUE> <RPAREN> <BEGIN>
 <REAL> <ID,'area'> <SEMI>
 <ID,'area'> <ASSIGN> <LIT_REAL,'3.1415'> <MUL> <ID,'raio'> <MUL> <ID,'raio'> <SEMI>
 <WRITE> <LPAREN> <ID,'area'> <RPAREN> <SEMI>
@@ -301,12 +305,89 @@ class Lexer:
                 if self.peek.isdigit():
                     ...
                     return Token(Tag.LIT_REAL, lex, self.line)
-                elif ( self.__peek.isalpha() or self.__peek == '_' ):
-                    while( self.__peek.isalnum() or self.__peek == '_' ):
-                        lex += self.__peek
+                elif ( self.peek.isalpha() or self.peek == '_' ):
+                    while( self.peek.isalnum() or self.peek == '_' ):
+                        lex += self.peek
                         next_char()
-                    if ( lex in self.__words ):
-                        return Token(self.__words[lex], lex, self.line)
-                    return Token(Tag.ID, lex, self.line)                
+                    return Token(Tag.ID, lex, self.line)
+
             ...
 ```
+
+Agora o caso padrão após verificar que o caractere não é um dígite, ele pode verificar se ele é uma letra. Caso o caractere seja uma letra, ela é concatenada com as letras subsequentes, formando um lexema como `"nome_da_variavel"`, por exemplo.
+
+Execute o projeto agora e note que não há mais _tokens_ desconhecidos e que os nomes das variáveis e do programa geraram um _tokens_ do tipo `ID`. Por outro lado, palavras-chave também geraram _tokens_ do tipo `ID`. Vamos resolver isso na próxima seção.
+
+
+# _Tokens_ para palavras reservadas
+
+As palavras reservadas (como `programa`, `inicio`, `se`) têm o mesmo padrão dos identificadores. É por esse motivo que o nosso _lexer_ atual está gerando _tokens_ do tipo `ID` para elas. Entretanto, o correto é que cada palavra reservada gere um _token_ com um tipo específico.
+
+Para corrigir isso, precisamos adicionar na enumeração da classe `Tag` um tipo para cada palavra reservada da seguinte forma:
+
+```python
+class Tag(Enum):
+    ...
+    #Reserved Words
+    PROGRAM = auto()
+    BEGIN = auto()
+    END = auto()
+    WRITE = auto()
+    IF = auto()
+    INT = auto()
+    REAL = auto()
+    BOOL = auto()
+    LIT_TRUE = auto()
+    LIT_FALSE = auto()
+    ...
+```
+
+Para diferenciar as palavras reservadas dos identificadores, adicionamos cada palavra reservada como chave de um dicionário, tendo como valor a sua respectiva _tag_. Fazemos isso no método construtor da classe `Lexer`, adicionando um dicionário de palavras reservadas da seguinte forma:
+
+```python
+class Lexer:
+    ...
+
+    def __init__(self, file_name: str):
+        ...
+        #Keywords
+        self.__words = {}
+        self.__words['programa'] = Tag.PROGRAM
+        self.__words['inicio'] = Tag.BEGIN
+        self.__words['fim'] = Tag.END
+        self.__words['escreva'] = Tag.WRITE
+        self.__words['se'] = Tag.IF
+        self.__words['inteiro'] = Tag.INT
+        self.__words['real'] = Tag.REAL
+        self.__words['booleano'] = Tag.BOOL
+        self.__words['verdade'] = Tag.LIT_TRUE
+        self.__words['falso'] = Tag.LIT_FALSE
+```
+
+Por fim, no método `next_token()`, antes de retorna um _token_ do tipo `ID`, verificamos se o lexema está presenta no dicionário de palavras reservadas. Se ele estiver no dicionário, o tipo do _token_ é o valor encontrado no dicionário (e portanto uma das palavras reserdas), caso contrário é um `ID`.
+
+```diff
+class Lexer:
+    ...
+    def next_token(self):
+        pass 
+        ...
+        match self.peek: 
+            ...
+            case _:
+                lex = ''
+                if self.peek.isdigit():
+                    ...
+                    return Token(Tag.LIT_REAL, lex, self.line)
+                elif ( self.peek.isalpha() or self.peek == '_' ):
+                    while( self.peek.isalnum() or self.peek == '_' ):
+                        lex += self.peek
+                        next_char()
++                    if ( lex in self.__words ):
++                        return Token(self.__words[lex], lex, self.line)
+                    return Token(Tag.ID, lex, self.line)
+
+            ...
+```
+
+Agora execute o projeto e note que todos os _tokens_ foram devidamente obtidos para o código-fonte dado como entrada.
