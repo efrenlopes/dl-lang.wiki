@@ -27,10 +27,14 @@ if __name__ == '__main__':
 
 
 ## Executar
-Para executar o projeto, abra o terminal do VsCode e a partir da pasta `dl-lang`, faça:
-
+Para executar o projeto, abra o terminal do VsCode e a partir da pasta `dl-lang` e rode o comando abaixo caso esteja usando Ubuntu
 ```bash
-python -m src.dl
+PYTHONPATH=src python -m dl
+```
+
+se estiver usando o Windows rode o comando
+```powershell
+$env:PYTHONPATH="src"; python -m dl tests/inputs/prog.dl
 ```
 
 Se você vir no terminal a saída **Hello compiler!** então está tudo certo.
@@ -104,9 +108,9 @@ if __name__ == '__main__':
 Agora ao executarmos o código sem argumentos, obtemos uma mensagem de erro, mas se recebermos o argumento, o texto do argumento é impresso no terminal.
 
 ```bash
-$ python -m src.dl
+$ PYTHONPATH=src python -m dl
 Argumentos inválidos! Esperado um caminho de arquivo para um programa na linguagem DL.
-$ python -m src.dl tests/inputs/prog.dl
+$ PYTHONPATH=src python -m dl tests/inputs/prog.dl
 tests/inputs/prog.dl
 ``` 
 
@@ -124,6 +128,9 @@ Se quisermos executar o projeto mais rapidamente usando os botões ou atalhos do
             "type": "debugpy",
             "request": "launch",
             "module": "src.dl",
+            "env": {
+                "PYTHONPATH": "src"
+            },            
             "args": [
                 "tests/inputs/prog.dl"
             ],
