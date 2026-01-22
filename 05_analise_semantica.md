@@ -251,7 +251,7 @@ Execute o programa e veja a AST antes e depois do _checker_ sem qualquer altera�
 
 
 
-### 5.3.1 - Semântica de blocos
+### 5.3.1 - Semântica para `BlockNode`
 
 O método `visit_block_node()` abaixo verifica a semântica dos `BlockNode`'s. Como um bloco é uma lista de comandos, visitar um bloco significa visitar todos os seus comandos, por isso a chamada do método `accept()` para cada um deles.
 
@@ -275,9 +275,9 @@ Deixe o método `visit_block_node()` da classe `Checker` da seguinte forma:
 ```
 
 
-### 5.3.2 - Semântica de declaração de variáveis
+### 5.3.2 - Semântica para `DeclNode`
 
-O método `visit_decl_node()` abaixo verifica a semântica de blocos `DeclNode`'s. A ideia aqui é vasculhar o ambiente local buscando por uma variável já declarada com o mesmo nome, caso ocorra essa duplicidade, uma mensagem de erro é disparada.
+O método `visit_decl_node()` abaixo verifica a semântica de `DeclNode`'s. A ideia aqui é vasculhar o ambiente local buscando por uma variável já declarada com o mesmo nome, caso ocorra essa duplicidade, uma mensagem de erro é disparada.
 
 Caso não haja conflito de nome, a declaração da variável deve ser efetivada: o tipo e o escopo da variável são definidos e ela é registrada no ambiente atual (tabela de símbolos).
 
@@ -298,9 +298,9 @@ Execute o projeto e note que agora poderemos ver mudanças na AST: Os nós de de
 
 
 
-### 5.3.3 - Semântica de atribuição
+### 5.3.3 - Semântica para `AssignNode`
 
-O método `visit_assign_node()` abaixo verifica a semântica de `AssignNode`'s. Esse método faz uso de dois outros métodos estáticos: `is_assign_types_compatible()` e `widening()`. Deixe o método `visit_assign_node()` como abaixo, não esquecendo de acrescentar os métodos estáticos.
+O método `visit_assign_node()` abaixo verifica a semântica de `AssignNode`'s. Esse método faz uso de um método estático chamado `widening()`. Deixe o método `visit_assign_node()` como abaixo, não esquecendo de acrescentar o método `widening()`.
 
 ```python
     def visit_assign_node(self, node: AssignNode):
@@ -315,21 +315,12 @@ O método `visit_assign_node()` abaixo verifica a semântica de `AssignNode`'s. 
         #expr
         node.expr.accept(self)
         #Erro
-        if not Checker.is_assign_types_compatible(node.var.type, node.expr.type):
+        if node.var.type != Type.common_type(node.var.type, node.expr.type):
             self.__error(node.line, 'Tipo da variável incompatível com o tipo da expressão')
         else:            
             #widen
             node.expr = Checker.widening(node.expr, node.var.type)
             info.initialized = True
-
-    @staticmethod
-    def is_assign_types_compatible(var_type: Type, expr_type: Type):
-        if not var_type or not expr_type:
-            return False
-        if var_type == expr_type:
-            return True
-        return (var_type.is_numeric and expr_type.is_numeric and 
-                var_type.rank > expr_type.rank)
 
     @staticmethod
     def widening(expr: ExprNode, type: Type):
@@ -342,16 +333,146 @@ O método `visit_assign_node()` abaixo verifica a semântica de `AssignNode`'s. 
 
 Como sabemos, uma atribuição envolve dois elementos: a variável de destino e a expressão que gera o valor. Logo, o método `visit_assign_node()` verifica primeiramente se a variável de destino foi declarada; em caso positivo, os dados são copiados para o nó a partir da tabela de símbolos; caso contrário, um erro é reportado.
 
-A avaliação da expressão é delegada ao seu respectivo método de visita, que define o seu tipo. Com isso, verifica-se se os tipos da variável e da expressão são compatíveis, reportando erro em caso de divergência.
+A avaliação da expressão é delegada ao seu respectivo método de visita, que define o seu tipo.
 
 
-Esse teste de compatibilidade é implementado no método `is_assign_types_compatible()`. Os tipos são compatíveis se forem idênticos ou, no caso de tipos diferentes, se ambos forem numéricos e o tipo da variável for "mais largo" que o da expressão (por exemplo, variável real e expressão inteira). Esse critério permite conversões sem perda de informação, sendo o único tipo de coerção implícita aceito pela linguagem DL.
+Para uma atribuição ser possível é necessários que os tipos da variável e da expressão sejam compatíveis. Na linguagem DL, dois tipos são compatíveis se: (i) os dois tipos são iguais; (ii) ou os dois tipos são numéricos. 
 
-A conversão em si é realizada pelo método `widening()`. Se os tipos forem iguais, ele retorna a própria expressão. Caso sejam diferentes, um novo nó `ConvertNode` é criado para envolver a expressão original. Esse novo nó assume o lugar da expressão na AST, garantindo que a lógica de conversão seja executada antes da atribuição final.
+Além disso, o tipo da variável deve ser "mais largo" que o tipo da expressão (por exemplo, variável real e expressão inteira). Essa verificação de tipos é feita usando o método `Type.common_type()`, reportando erro em caso de divergência. 
+
+Esse critério permite conversões sem perda de informação, sendo o único tipo de coerção implícita aceito pela linguagem DL. A conversão em si é realizada pelo método `widening()`. Se os tipos forem iguais, ele retorna a própria expressão. Caso sejam diferentes, um novo nó `ConvertNode` é criado para envolver a expressão original. Esse novo nó assume o lugar da expressão na AST, garantindo que a lógica de conversão seja executada antes da atribuição final.
 
 Ao executar o projeto, você notará que os nós `AssignNode` agora possuem tipos em suas variáveis e que atribuições a variáveis não declaradas geram erros. Como os métodos para expressões ainda não foram implementados, elas ainda não possuem tipos definidos, o que fará com que as atribuições acusem incompatibilidade momentaneamente. Depois que as expressões passarem a ter tipos, veremos as coerções na AST.
 
 
 
 
-### 5.3.4 - Semântica de expressão
+### 5.3.4 - Semântica para `VarNode`
+
+Com a atribuição, que finalizamos na seção anterior, é possível construir e avaliar qualquer tipo de expressão. Então neste momento é mais interessante partir para a análise das expressões do que terminar os outros comandos.
+
+O primeiro nó do tipo expressão que vamos analisar é o `VarNode` através do método `visit_var_node()`, deixe o código desse método da seguinte forma:
+
+```python
+    def visit_var_node(self, node: VarNode):
+        info = self.__env_top.get(node.name)
+        if not info:
+            self.__error(node.line, f'{node.name} não declarada!')
+        else:
+            node.type = info.type
+            node.scope = info.scope
+            info.used = True
+            if not info.initialized:
+                    self.__error(node.line, f'{node.name} não inicializada!')    
+```
+
+A primeira coisa que o método faz é consultar a tabela de símbolos para garantir que a variável foi declarada. Caso ela tenha sido declarada, as informações da tabela de símbolos (tipo e escopo) são copiadas para o nó e a variável é marcada como utilizada. Um outro erro pode acontecer, se a variável foi declarada, mas não tem um valor.
+
+Execute o projeto e faça alguns testes. Tente, por exemplo, colocar em uma expressão uma variável que não foi declarada ou não inicializada. Nesses casos erros serão reportados.
+
+
+### 5.3.5 - Semântica para `LiteralNode`
+
+O método `visit_literal_node()` abaixo verifica a semântica de `LiteralNode`'s. Implemente esse método da seguinte forma:
+
+```python
+    def visit_literal_node(self, node: LiteralNode):
+        node.type = Type.tag_to_type(node.token.tag)
+        match node.type:
+            case Type.BOOL:
+                node.value = (node.token.tag == Tag.LIT_TRUE)
+            case Type.INT:
+                value = int(node.raw_value)
+                if Type.MIN_INT <= value <= Type.MAX_INT:
+                    node.value = value
+                else:
+                    self.__error(node.line, f'O valor {value} está fora da faixa de valores dos inteiros')
+            case Type.REAL:
+                value = float(node.raw_value)
+                if Type.MIN_REAL <= value <= Type.MAX_REAL:
+                    node.value = value
+                else:
+                    self.__error(node.line, f'O valor {value} está fora da faixa de valores dos reais')
+```
+
+O tipo do literal é obtido a partir do _token_ que o gerou usando o método `tag_to_type()` da classe `Type`. Com o tipo definido agora é possível colocar no nó do literal o seu verdadeiro valor, só tendo o cuidado de garantir que o literal não ultrapassa os limites do seu tipo.
+
+Execute o projeto e veja que os literais na AST têm tipos. Com os literais analisados semanticamente podemos testar várias situações. Por exemplo, considere que você declarou uma variável real e atribuiu a ela:
+- um literal real, a atribuição terá a variável e a expressão com tipo real;
+- um literal inteiro, a atribuição terá a sua variável com o tipo inteiro e a sua expressão como um `ConvertNode`, indicando que o literal será convertido para real antes da atribuição;
+- um literal booleano, uma mensagem de erro será reportada.
+
+Da mesma forma que, se você declarar uma variável do tipo inteiro e tentar atribuir a ela um valor real, uma mensagem de erro também reportará incompatibilidade.
+
+
+
+### 5.3.4 - Semântica para `BinaryNode`
+
+O método `visit_binary_node()` abaixo verifica a semântica de `BinaryNode`'s. Implemente esse método da seguinte forma:
+
+```python
+    def visit_binary_node(self, node: BinaryNode):
+        node.expr1.accept(self)
+        node.expr2.accept(self)
+        
+        t1 = node.expr1.type
+        t2 = node.expr2.type
+        common_type = Type.common_type(t1, t2)
+        
+        match node.operator:
+            case '|':
+                if t1.is_boolean and t2.is_boolean:
+                    node.type = Type.BOOL
+            case '==':
+                if common_type:
+                    node.type = Type.BOOL
+            case '+' | '-' | '*':
+                if t1.is_numeric and t2.is_numeric:
+                    node.type = common_type
+            case '>' | '<':
+                if t1.is_numeric and t2.is_numeric:
+                    node.type = Type.BOOL
+        
+        if not node.type:
+            self.__error(node.line, f'Operação {node.operator} com operandos inválidos')
+        else:
+            node.expr1 = Checker.widening(node.expr1, common_type)
+            node.expr2 = Checker.widening(node.expr2, common_type)
+```
+
+O método inicialmente efetiva a visitação dos dois filhos do nó, fazendo com que esses filhos já tenham seus tipos definidos. A ideia da análise semântica em um `BinaryNode` é garantir que os operandos sejam apropriados para as operação. Por exemplo, os tipos apropriados de operandos para cada operador são:
+- Operações lógicas só podem ter operandos de tipo lógico;
+- Operações de igualdade podem ter operandos de qualquer tipo, desde que sejam compatíveis;
+- Operadores aritméticos e relacionais devem ter operandos numéricos.
+
+Se a operação não tiver operandos apropriados então um erro é reportado. Mesmo quando os operandos são apropriados, pode ser necessário fazer alguma coerção, que é feita com o método `widening()`.
+
+Execute o projeto e faça alguns testes. Agora você pode elaborar expressões de qualquer tipo e tamanho e atribuir seus valores a variáveis que todos os tipos e coerções ficarão registrados na AST.
+
+
+
+### 5.3.5 - Semântica para `IfNode`, `WriteNode` e `ConvertNode`
+
+Agora que as expressões foram finalizadas, sobrou apenas verificar os nós `IfNode`, `WriteNode` e `ConvertNode`. Deixe os métodos de análise de cada um desses nós da seguinte forma:
+
+```python
+    def visit_if_node(self, node: IfNode):
+        node.expr.accept(self)
+        if not node.expr.type.is_boolean:
+            self.__error(node.line, 'Esperada uma expressão lógica')
+        node.stmt.accept(self)
+        
+    def visit_write_node(self, node: WriteNode):
+        node.expr.accept(self)
+
+    def visit_convert_node(self, node: ConvertNode):
+        pass
+```
+
+No caso do `IfNode`, a análise precisa visitar o seu nó de expressão para definir seu tipo. É preciso garantir que esse tipo é booleano, caso contrário há um erro semântico. Depois disso basta continuar a visitação do seu `StmtNode`.
+
+O `WriteNode` é ainda mais simples, basta visitar o seu `StmtNode`.
+
+O _checker_ não tem o que fazer com `ConvertNode`, uma vez que esse nó nem é criado a partir do código-fonte. Ele é criado pelo próprio _checker_ e, portanto, já é criado com a semântica adequada.
+
+Execute o projeto. Faça todos os tipos de testes com todos os comandos disponíveis!
