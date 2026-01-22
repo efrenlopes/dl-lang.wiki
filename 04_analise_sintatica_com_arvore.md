@@ -202,6 +202,9 @@ class Node(ABC):
             if isinstance(var, Node):
                 children.append(var)
         return iter(children)
+
+    def __repr__(self):
+        return f'<{self.__class__.__name__}:{str(self)}>'
 ```
 
 O que todos os nós têm em comum é que eles devem guardar uma referência para o _token_ que o originou. Essa referência é importante para os nós porque o _token_ possui informações úteis, como a linha em que o comando se encontra no código-fonte, por exemplo.
@@ -367,6 +370,9 @@ class StmtNode(Node):
         
     def __str__(self):
         return self.__class__.__name__
+
+    def __repr__(self):
+        return f'<{str(self)}>'
 ```
 
 
