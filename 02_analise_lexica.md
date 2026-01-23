@@ -16,15 +16,15 @@ Um _token_ é uma estrutura formada por um tipo e um valor, geralmente sendo rep
 
 ```text
 programa area_circulo inicio
-  inteiro raio;
-  booleano positivo;
-  area = 5;
-  positivo = (raio > 1 | raio == 1);
-  se (positivo == verdade) inicio
-    real area;
-    area = 3.1415 * raio * raio;
-    escreva(area);
-  fim;
+    inteiro raio;
+    booleano positivo;
+    raio = 5;
+    positivo = (raio > 1 | raio == 1);
+    se (positivo == verdade) inicio
+        real area;
+        area = 3.1415 * raio * raio;
+        escreva(area);
+    fim;
 fim.
 ```
 

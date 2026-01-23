@@ -17,10 +17,12 @@ Abaixo é apresentada a AST gerada a partir do código-fonte. A estrutura dessa 
 <td>
 
 ```text
-programa maior inicio
+programa area_circulo inicio
   inteiro raio;
+  booleano positivo;
   raio = 5;
-  se (raio > 1 | raio == 1) inicio
+  positivo = (raio > 1 | raio == 1);
+  se (positivo == verdade) inicio
     real area;
     area = 3.1415 * raio * raio;
     escreva(area);
@@ -38,17 +40,24 @@ fim.
     └───[BlockNode]
         ├───[DeclNode]
         │   └───raio
+        ├───[DeclNode]
+        │   └───positivo
         ├───[AssignNode]
         │   ├───raio
         │   └───5
+        ├───[AssignNode]
+        │   ├───positivo
+        │   └───|
+        │       ├───>
+        │       │   ├───raio
+        │       │   └───1
+        │       └───==
+        │           ├───raio
+        │           └───1
         └───[IfNode]
-            ├───|
-            │   ├───>
-            │   │   ├───raio
-            │   │   └───1
-            │   └───==
-            │       ├───raio
-            │       └───1
+            ├───==
+            │   ├───positivo
+            │   └───verdade
             └───[BlockNode]
                 ├───[DeclNode]
                 │   └───area

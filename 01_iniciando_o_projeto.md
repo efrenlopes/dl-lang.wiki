@@ -50,7 +50,7 @@ Portanto, primeiramente vamos criar o arquivo `tests/inputs/test_prog.dl`. Nesse
 programa area_circulo inicio
     inteiro raio;
     booleano positivo;
-    area = 5;
+    raio = 5;
     positivo = (raio > 1 | raio == 1);
     se (positivo == verdade) inicio
         real area;
