@@ -33,34 +33,34 @@ fim.
 <td>
 
 ```text
-ProgramNode
-\--> BlockNode
-     \--> DeclNode
-          \--> raio
-     \--> AssignNode
-          \--> raio
-          \--> 5
-     \--> IfNode
-          \--> |
-               \--> >
-                    \--> raio
-                    \--> 1
-               \--> ==
-                    \--> raio
-                    \--> 1
-          \--> BlockNode
-               \--> DeclNode
-                    \--> area
-               \--> AssignNode
-                    \--> area
-                    \--> *
-                         \--> *
-                              \--> 3.1415
-                              \--> raio
-                         \--> raio
-               \--> WriteNode
-                    \--> area
-
+.
+└───[ProgramNode]
+    └───[BlockNode]
+        ├───[DeclNode]
+        │   └───raio
+        ├───[AssignNode]
+        │   ├───raio
+        │   └───5
+        └───[IfNode]
+            ├───|
+            │   ├───>
+            │   │   ├───raio
+            │   │   └───1
+            │   └───==
+            │       ├───raio
+            │       └───1
+            └───[BlockNode]
+                ├───[DeclNode]
+                │   └───area
+                ├───[AssignNode]
+                │   ├───area
+                │   └───*
+                │       ├───*
+                │       │   ├───3.1415
+                │       │   └───raio
+                │       └───raio
+                └───[WriteNode]
+                    └───area
 ```
 
 </td>
@@ -197,11 +197,16 @@ class Node(ABC):
         pass
     
     def __iter__(self):
-        children = []
-        for _, var in vars(self).items():
-            if isinstance(var, Node):
-                children.append(var)
-        return iter(children)
+        for attr in vars(self).values():
+            if isinstance(attr, Node):
+                yield attr
+            elif isinstance(attr, list):
+                for item in attr:
+                    if isinstance(item, Node):
+                        yield item
+
+    def __len__(self):
+        return sum(1 for _ in self)
 
     def __repr__(self):
         return f'<{self.__class__.__name__}:{str(self)}>'
@@ -212,6 +217,8 @@ O que todos os nós têm em comum é que eles devem guardar uma referência para
 O método `accept()` é o método abstrato que deverá ser implementado por todos os nós, ele aceita o método visitando definido em `Visitor`.
 
 Além disso, todo nó é um iterável graças ao método `__iter__()`, sendo que os itens dessa iteração são os filhos do nó em questão. Esse recurso será útil para apresentar a estrutura da árvore depois que ela estiver pronta.
+
+
 
 ### 4.4.2 - `ExprNode`
 
@@ -369,7 +376,7 @@ class StmtNode(Node):
         super().__init__(token)
         
     def __str__(self):
-        return self.__class__.__name__
+        return f'[{self.__class__.__name__}]'
 
     def __repr__(self):
         return f'<{str(self)}>'
@@ -396,7 +403,7 @@ class ProgramNode(StmtNode):
 
 ### 4.4.7 - `BlockNode`
 
-O `BlockNode` define uma lista de comandos. Ele oferece um método para adicionar novos comandos, sendo esses comandos os seus filhos. Adicione o código do nó `BlockNode` abaixo no arquivo `nodes.py`.
+O `BlockNode` define uma lista de comandos. Ele oferece um método para adicionar novos comandos, sendo esses comandos os seus filhos. Adicione o código do `BlockNode` abaixo no arquivo `nodes.py`.
 
 ```python
 class BlockNode(StmtNode):
@@ -409,9 +416,6 @@ class BlockNode(StmtNode):
 
     def accept(self, visitor: Visitor):
         return visitor.visit_block_node(self)
-
-    def __iter__(self):
-        return iter(self.stmts)
 ```
 
 
@@ -494,18 +498,20 @@ from dl.tree.nodes import Node
 
 class AST:
     
-     def __init__(self, root: Node):
-          self.root = root
+    def __init__(self, root: Node):
+        self.root = root
         
-     def __str__(self):
-          return self.__str_ast(self.root)
+    def __str__(self):
+        self.str_tree = ['.\n']
+        return self.__str_ast(self.root)
 
-     def __str_ast(self, node, ident: str = ''):
-          strList = [str(node)]
-          for n in node or []:
-               strList.append(f'\n{ident}\\--> ')
-               strList.append(self.__str_ast(n, f'{ident}     '))
-          return ''.join(strList)
+    def __str_ast(self, node, prefix:str='', is_last=True):
+        connector = '└───' if is_last else '├───'
+        self.str_tree.append(f'{prefix}{connector}{str(node)}\n')
+        new_prefix = f'{prefix}{"    " if is_last else "│   "}'
+        for i, n in enumerate(node) or []:
+            self.__str_ast(n, new_prefix, i==len(node)-1)
+        return ''.join(self.str_tree)
 ```
 
 A árvore é basicamente uma referência para um nó que é considerado raiz. Essa classe também tem o método recursivo `__str_ast()` que representa toda a árvore em forma de texto, ideal para imprimir no terminal e avaliar sua estrutura.
