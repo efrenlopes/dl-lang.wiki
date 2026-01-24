@@ -1,4 +1,4 @@
-# Geração de código intermediário
+# 6 - Geração de código intermediário
 
 A análise semântica foi a última etapa de análise do compilador. Nesta seção, iniciamos a fase de síntese (ou _back-end_) com a geração de código intermediário.
 
@@ -72,7 +72,7 @@ L3:
 
 
 
-## TAC, quádruplas e operandos
+## 6.1 - TAC, quádruplas e operandos
 A forma mais comum de implementar o TAC é através de uma estrutura de dados chamada de quádrupla, onde cada instrução tem o formato: `(op, arg1, arg2, result)`, sendo `op` o código do operador da instrução. Uma instrução TAC do tipo `a = b + c` em forma de quádrupla fica `(=, b, c, a)`. Abaixo listamos todos os tipos de instruções TAC que usaremos e como ela fica em forma de quádrupla. 
 
 <table width="100%">
@@ -114,7 +114,7 @@ print t1
 
 
 
-## Implementando os operandos
+## 6.2 - Implementando os operandos
 Note que, dependendo da operação: o operando `result` pode ser um temporário, um rótulo ou até nulo; os operandos `arg1` e `arg2` podem ser um temporário, um valor constante ou nulo. Para gerar o código intermediário será muito útil distinguir esses operandos de forma fácil, por isso vamos criar algumas classes para eles.
 
 Crie o arquivo `src/dl/inter/operand.py` com o conteúdo a seguir:
@@ -226,7 +226,7 @@ A classe `Label` representa os rótulos do TAC. Assim como os temporários, os r
 A classe `Empty` serve para gerar o objeto que fará o papel do operando ausente. Teremos apenas uma instância desse operando e já deixamos ela pronta na classe `Op` a partir da referência `Op.EMPTY`.
 
 
-## Implementado a quádrupla
+## 6.3 - Implementado a quádrupla
 
 A estrutura chamada de quádrupla é apenas uma das formas de se representar instruções TAC. Aqui nós usaremos quádruplas, mas chamaremos a classe por um nome mais genérico e conhecido, que é instrução.
 
@@ -284,5 +284,231 @@ class Instr:
 a classe `Instr` é bem simples, ela basicamente armazena o operador e os operandos. Além disso, ela tem alguns métodos para classificar a instrução de acordo com o tipo de salto, se for o caso. O método `__str__()` serve para apresentar a instrução já no formato TAC.
 
 
-## Implementando o gerador de código intermediário
 
+## 6.4 - Implementando o gerador de código intermediário
+
+Uma vez que já temos as estruturas para receber o código intermediário, vamos implementar a classe que gera esse código. Vamos chamar essa classe de `IC`, crie o arquivo `src/dl/inter/ic.py` com o seguinte conteúdo:
+
+```python
+from dl.lex.tag import Tag
+from dl.tree.ast import AST
+from dl.semantic.type import Type
+from dl.inter.operand import Op, Temp, Const, Label
+from dl.inter.instr import Instr
+from dl.tree.nodes import Visitor, ProgramNode, BlockNode, DeclNode, AssignNode, IfNode, ConvertNode, VarNode, BinaryNode, LiteralNode
+from ctypes import c_int32, c_double
+
+
+class IC(Visitor):
+    
+    def __init__(self, ast: AST = None):
+        self.__instr = []
+        self.__label_map = {}
+        self.__var_temp_map = {}
+        if ast:
+            ast.root.accept(self)
+
+    def __iter__(self):
+        return iter(self.__instr)
+    
+    def __len__(self):
+        return len(self.__instr)
+    
+    def __getitem__(self, index):
+        return self.__instr[index]
+
+    def add_instr(self, instr: Instr):
+        self.__instr.append( instr )
+
+    def __str__(self):
+        tac = []
+        for instr in self.__instr:
+            tac.append(str(instr))
+        return '\n'.join(tac)
+
+    def visit_program_node(self, node): pass
+    
+    def visit_block_node(self, node): pass
+    
+    def visit_decl_node(self, node): pass
+    
+    def visit_assign_node(self, node): pass
+    
+    def visit_if_node(self, node): pass
+    
+    def visit_write_node(self, node): pass
+    
+    def visit_var_node(self, node): pass
+    
+    def visit_literal_node(self, node): pass
+    
+    def visit_binary_node(self, node): pass
+    
+    def visit_convert_node(self, node): pass
+```
+
+Um objeto `IC` é uma lista de instruções, então ela tem a lista `__instr` para armazenas as instruções que podem ser adicionadas pelo método `add_instr()`. Ela também implementa alguns métodos especiais para tornar a classe iterável. Iterar em um `IC` significa percorrer sequencialmente a sua lista de instruções. Imprimir `IC` faz com que todo o código TAC seja exibido, isso é implementado no método `__str__()`.
+
+Além disso, `IC` também é um _visitor_, portanto ele deve implementar todos os métodos definidos na classe `Visitor`. É nesses métodos que os códigos de cada estrutura do programa serão gerados. A visitação já começa no construtor, começando pela raiz da AST, mas para ela ter efeito é preciso implementar os métodos de visitação. Vamos implementar esses métodos gradativamente, sempre acompanhando o progresso.
+
+
+### 6.4.1 - CI para `ProgramNode`, `BlockNode`, `DeclNode`, `AssignNode` e `VarNode`
+
+Na classe `CI` deixe os métodos de visitação abaixo da seguinte forma:
+
+```python
+    def visit_program_node(self, node: ProgramNode):
+        node.stmt.accept(self)
+    
+
+    def visit_block_node(self, node: BlockNode):
+        for stmt in node.stmts:
+            stmt.accept(self)
+        
+    
+    def visit_decl_node(self, node: DeclNode):
+        pass
+        
+
+    def visit_assign_node(self, node: AssignNode):
+        arg = node.expr.accept(self)
+
+        if (node.var.name, node.var.scope) not in self.__var_temp_map:
+            temp = Temp(node.var.type)
+            self.__var_temp_map[(node.var.name, node.var.scope)] = temp
+        
+        temp = node.var.accept(self)
+        self.add_instr(Instr('=', arg, Op.EMPTY, temp))
+
+
+    def visit_var_node(self, node: VarNode):
+        return self.__var_temp_map[(node.name, node.scope)]
+```
+
+O `ProgramNode` apenas passa a visitação para seu comando, assim como o `BlockNode` passa para seus comandos. O `DeclNode` tem apenas função semântica, não é necessário gerar código para ele.
+
+Uma atribuição DL na forma `a = b` gera uma instrução TAC `%1 = %2`, sendo sintaticamente bem parecidos. O método `visit_assign_node()` é o responsável por gerar esse código. Como sabemos, um nó `AssignNode` tem dois filhos: `var` e `expr`. Então o método começa gerando código para `expr`, chamando o método `node.expr.accept()`, o resultado dessa chamada é um temporário que contém o valor da sua expressão. Já o temporário de `var` é obtido de um dicionário que relaciona o par `(var, escopo)` com o temporário. Caso esse par não seja encontrado, um temporário é gerado para ele e colocado no dicionário. Por fim, é gerada a quádrupla do tipo `('=', %2, EMPTY, %1)` que representa o código TAC `%1 = %2`.
+
+Faça as inclusões abaixo no módulo `__main__.py` para chamar o gerador de código intermediário e imprimir o código TAC
+
+```diff
+ from dl.lex.lexer import Lexer
+ from dl.syntax.parser import Parser
+ from dl.semantic.checker import Checker
++from dl.inter.ic import IC
+ 
+ if __name__ == '__main__':
+    ...
+    checker = Checker(ast)
+    print('\nAST com anotações semânticas')
+    print(ast, '\n')
++   if checker.has_semantic_error:
++       exit()
++
++   #Geração de Código Intermediário
++   ic = IC(ast)
++   print("\nTAC")
++   print(ic, '\n')
+ 
+    #Fim
+    print('\nCompilação concluída com sucesso!')
+```
+
+Rode o projeto e veja que o TAC das atribuições é mostrado. Ele ainda pode apresentar valores de expressão nulos, pois ainda não foi implementado o IC das expressões.
+
+
+### 6.4.2 - CI para `LiteralNode` e `ConvertNode`
+
+Na classe `CI` deixe os métodos de visitação abaixo da seguinte forma:
+
+```python
+    def visit_literal_node(self, node: LiteralNode):
+        return Const(node.type, node.value)
+
+    def visit_convert_node(self, node: ConvertNode):
+        arg = node.expr.accept(self)
+        temp = Temp(node.type)
+        self.add_instr(Instr('convert', arg, Op.EMPTY, temp))        
+        return temp
+```
+
+O código intermediário para um `LiteralNode` apenas retorna um operando TAC `Const` com o mesmo tipo e valor do literal que o gerou.
+
+Já o método que gera o CI para `ConvertNode`, gera o código para a expressão do nó, gera o temporário que irá guardar a expressão convertida e, por fim, gera a quádrupla. O resultado do método é o temporário, pois esse operando é obtido por outros métodos que vão usá-lo.
+
+Execute o projeto e faça alguns testes. Você verá o CI de comandos que atribuem valores numéricos. Se você tentar atribuir um inteiro para uma variável real também verá o código TAC de coerção.
+
+
+
+
+### 6.4.3 - CI para `BinaryNode`
+
+Na classe `CI` deixe o método de visitação `visit_binary_node()` da seguinte forma:
+
+```python
+    def visit_binary_node(self, node: BinaryNode):
+        arg1 = node.expr1.accept(self)
+        arg2 = node.expr2.accept(self)
+        temp = Temp(node.type)
+        EMPTY = Op.EMPTY
+        
+        if node.token.tag == Tag.OR:
+            #labels
+            lbl_true = Label()
+            lbl_false = Label()
+            lbl_end = Label()
+            #tests
+            self.add_instr(Instr('if', arg1, EMPTY, lbl_true))
+            self.add_instr(Instr('if', arg2, EMPTY, lbl_true))
+            self.add_instr(Instr('goto', EMPTY, EMPTY, lbl_false))
+            #true
+            self.add_instr(Instr('label', EMPTY, EMPTY, lbl_true))
+            self.add_instr(Instr('=', Const(Type.BOOL, True), EMPTY, temp))
+            self.add_instr(Instr('goto', EMPTY, EMPTY, lbl_end))
+            #false
+            self.add_instr(Instr('label', EMPTY, EMPTY, lbl_false))
+            self.add_instr(Instr('=', Const(Type.BOOL, False), EMPTY, temp))
+            self.add_instr(Instr('goto', EMPTY, EMPTY, lbl_end))
+            #end
+            self.add_instr(Instr('label', EMPTY, EMPTY, lbl_end))
+        else:   
+            self.add_instr(Instr(node.operator, arg1, arg2, temp))
+        
+        return temp
+```
+
+O código TAC de um `BinaryNode` visa traduzir um código `a = b + c + d` para algo como
+```text
+%0 = b + c
+%1 = %0 + d
+```
+
+Para isso, o método primeiro gera o código das duas expressões no nó. Cada uma delas irá gerar seu próprio código e devolver o seu respectivo operando (como um temporário ou constante). Esses dois operandos devem ser operados com o operador presente no nó e o resultado guardado em um temporário que é gerado nesse método. Depois disso, uma quadrupla `('+', b, c, a)` é gerada para uma expressão `a = b + c`.
+
+Esse código seria bem mais simples se não fosse pela escolha de implementar o operador lógico `or` através de saltos (avaliação de curto-circuito). A escolha foi essa porque dependendo da arquitetura que for utilizada como linguagem alvo, essa operação pode não estar disponível, sendo necessária implementá-la dessa forma. Nesse cenário, implementar o TAC assim facilita a sua tradução para a linguagem alvo. Pesquise sobre a tradução do operador `or` usando curto-circuito e depois analise o código gerado.
+
+Agora execute o projeto com um código-fonte que atribui uma expressão longa. Note que essa expressão será dividida em várias expressões menores e os valores intermediários guardados em temporários.
+
+
+
+### 6.4.4 - CI para `IfNode` e `WriteNode`
+
+Na classe `CI` deixe os métodos de visitação abaixo da seguinte forma:
+
+```python
+    def visit_if_node(self, node: IfNode):
+        arg = node.expr.accept(self)
+        lbl_end = Label()
+        #test
+        self.add_instr(Instr('iffalse', arg, Op.EMPTY, lbl_end))
+        #true
+        node.stmt.accept(self)
+        self.add_instr(Instr('goto', Op.EMPTY, Op.EMPTY, lbl_end))
+        #end
+        self.add_instr(Instr('label', Op.EMPTY, Op.EMPTY, lbl_end))
+        
+    
+    def visit_write_node(self, node: ConvertNode):
+        arg = node.expr.accept(self)
+        self.add_instr(Instr('print', arg, Op.EMPTY, Op.EMPTY))
+```
