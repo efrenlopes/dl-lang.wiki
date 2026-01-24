@@ -485,9 +485,10 @@ O código TAC de um `BinaryNode` visa traduzir um código `a = b + c + d` para a
 
 Para isso, o método primeiro gera o código das duas expressões no nó. Cada uma delas irá gerar seu próprio código e devolver o seu respectivo operando (como um temporário ou constante). Esses dois operandos devem ser operados com o operador presente no nó e o resultado guardado em um temporário que é gerado nesse método. Depois disso, uma quadrupla `('+', b, c, a)` é gerada para uma expressão `a = b + c`.
 
-Esse código seria bem mais simples se não fosse pela escolha de implementar o operador lógico `or` através de saltos (avaliação de curto-circuito). A escolha foi essa porque dependendo da arquitetura que for utilizada como linguagem alvo, essa operação pode não estar disponível, sendo necessária implementá-la dessa forma. Nesse cenário, implementar o TAC assim facilita a sua tradução para a linguagem alvo. Pesquise sobre a tradução do operador `or` usando curto-circuito e depois analise o código gerado.
+Esse método seria bem mais simples se não fosse pela escolha de implementar o operador lógico `or` através de saltos (chamada de avaliação de curto-circuito). A escolha foi essa porque dependendo da arquitetura que for utilizada como linguagem alvo, essa operação pode não estar disponível, sendo necessária implementá-la dessa forma. Nesse cenário, implementar o TAC assim facilita a sua tradução para a linguagem alvo. Pesquise sobre a tradução do operador `or` usando curto-circuito e depois analise o código gerado.
 
-Agora execute o projeto com um código-fonte que atribui uma expressão longa. Note que essa expressão será dividida em várias expressões menores e os valores intermediários guardados em temporários.
+Agora execute o projeto. Teste fazer a atribuição de uma expressão longa e note que essa expressão será dividida em várias expressões menores e seus valores intermediários guardados em temporários.
+
 
 
 
@@ -512,3 +513,122 @@ Na classe `CI` deixe os métodos de visitação abaixo da seguinte forma:
         arg = node.expr.accept(self)
         self.add_instr(Instr('print', arg, Op.EMPTY, Op.EMPTY))
 ```
+
+A geração de código de um `IfNode` (que tem como filhos uma expressão e um comando) é feita pelo método `visit_if_node()`. O método gera o código para a expressão e guarda o operando resultante em `arg`, que é a expressão de condição do comando `se`. É gerada uma instrução de salto condicional para jogar o fluxo de execução para `lbl_end`, que marca a posição fora do corpo do `se`. Depois é gerada a instrução para o comando que é filho do nó e depois dele o rótulo é colocado.
+
+A geração de código de um `WriteNode` é ainda mais simples. O método apenas gera o código da expressão chamando o método de visitação e depois gera a instrução TAC com o operador `print`.
+
+Execute o projeto. Você já deve ver o código TAC completo. Analise o código TAC apresentado e o compare com o código-fonte dado como entrada.
+
+
+### 6.4.5 - Interpretando o CI
+
+Podemos interpretar o CI gerado, isso é muito interessante para ver o programa-fonte funcionando na prática. Para isso, vamos precisar adicionar alguns métodos à classe `CI`. Comece adicionando os seguintes métodos:
+
+```python
+    def update_label_index(self):
+        for i, instr in enumerate(self.__instr):
+            if instr.op == 'label':
+                self.__label_map[instr.result] = i
+    
+    def label_index(self, label: str):
+        return self.__label_map[label]
+```
+
+O método `update_label_index()` serve para indexar os rótulos do IC gerado. Isso é feito relacionando o rótulo com a linha em que ele se encontra. Esse método será chamado logo antes da interpretação. Esse método também deve ser chamado após qualquer alteração no IC, que pode ocorrer no caso de otimizações por exemplo. O método `label_index()` serve apenas para obter a linha de um rótulo mais facilmente.
+
+Para processar as operações lógicas e aritméticas presentes no IC, vamos precisar do atributo e método abaixo, adicione-os à classe `IC`.
+
+```python
+    OPS = {
+        '+': lambda a, b: a + b,
+        '-': lambda a, b: a - b,
+        '*': lambda a, b: a * b,
+        '==': lambda a, b: a == b,
+        '<': lambda a, b: a < b,
+        '>': lambda a, b: a > b,
+        '|': lambda a, b: a or b
+    }
+
+    @staticmethod
+    def operate(op: str, value1, value2):
+        value = IC.OPS[op](value1, value2)
+        if isinstance(value, int):
+            return c_int32(value).value
+        elif isinstance(value, float):
+            return c_double(value).value
+        elif isinstance(value, bool):
+            return value
+```
+
+O atributo `OPS` é um dicionário que mapeia o símbolo de uma operação com uma função. Esse mapa é usado no método estático `operate()` que calcula uma operação do tipo `a + b` e retorna o resultado. Para garantir que os valores inteiros e reais sejam de 32 e 64 bits respectivamente, são usados os `c_types` (`c_int32` e `c_double`).
+
+
+O método `interpret()` abaixo é o responsável por fazer a interpretação do IC. Adicione esse método à classe `IC`.
+
+```python
+    def interpret(self):
+        self.update_label_index()
+        vars = {}
+                
+        def get_value(arg):
+            if arg.is_temp:
+                return vars[arg]
+            if arg.is_const:
+                return arg.value
+
+        index = 0
+        while True:
+            if index >= len(self.__instr):
+                break  
+
+            op = self.__instr[index].op
+            result = self.__instr[index].result
+            value1 = get_value(self.__instr[index].arg1)
+            value2 = get_value(self.__instr[index].arg2)
+            
+            if op == 'label':
+                pass
+            elif op == 'if':
+                if value1:                    
+                    index = self.__label_map[result]                    
+                    continue
+            elif op == 'iffalse':
+                if not value1:
+                    index = self.__label_map[result]
+                    continue
+            elif op == 'goto':
+                index = self.__label_map[result]
+                continue
+            elif op == 'print':
+                print('output:', value1)
+            elif op == 'convert':
+                vars[result] = float(value1)
+            elif op == '=':
+                vars[result] = value1
+            else:
+                vars[result] = IC.operate(op, value1, value2)
+                
+            index += 1        
+```
+
+Esse método interpreta a execução de cada instrução. Para isso ele inicia um laço que percorre todo o IC de cima para baixo, sendo que as instruções de salto (`if`, `iffalse` e `goto`) podem acessar qualquer outra linha usando a indexação de rótulos feita pelo método `update_label_index()`. Já a "memória desse ambiente de execução" é um dicionário chamado `vars` que relaciona um temporário com um valor. Interpretar qualquer instrução que envolva cálculo ou atribuição irá usar esse dicionário.
+
+Para interpretar o CI, precisamos adicionar uma chamada ao método `interpret()` no módulo principal `__main__.py`. Faça a seguinte alteração:
+
+```diff
+ ...
+ if __name__ == '__main__':
+    ...
+    #Geração de Código Intermediário
+    ic = IC(ast)
+    print("\nTAC")
+    print(ic, '\n')
++   print('\nInterpretação do Código Intermediário')
++   ic.interpret()
+
+    #Fim
+    print('\nCompilação concluída com sucesso!')
+```
+
+Execute o projeto! O código intermediário é interpretado, apresentando as saídas no terminal.
