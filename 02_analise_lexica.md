@@ -127,15 +127,15 @@ from dl.lex.token import Token
 class Lexer:
     EOF_CHAR = ''
 
-    def __init__(self, file_name: str):
-        self.__file = open(file_name, 'r')
+    def __init__(self, input_stream):
+        self.__input = input_stream
         self.line = 1
         self.peek = ' '
 
     def __next_char(self):
         if (self.peek == '\n'):
             self.line += 1
-        self.peek = self.__file.read(1)
+        self.peek = self.__input.read(1)
         return self.peek
 
     def next_token(self):
@@ -195,7 +195,7 @@ O método mais importante de `Lexer` é o `next_token()`, pois é nele que os pa
 
 Sempre que quisermos um novo _token_, chamamos `next_token()`. A cada chamada ele deve ignorar os espaços em branco, encontrar um padrão e retornar o _token_ correspondente. O primeiro comando `while` desse método está sendo responsável por ignorar os espaços em branco, pois ele só para quando encontra um caractere que não é considerado espaço em branco, avançando para a verificação dos padrões.
 
-Por enquanto, estamos apenas verificando os padrões mais simples, esses padrões são de apenas um ou dois carateres em ordem. Então para gerar um _token_ `<SUM>`, por exemplo, basta: (i) verificar se o caractere atual é `'+'`; (ii) avançar para o próximo caractere; (iii) criar e retornar o _token_. É importante lembrar de avançar para o próximo caractere sempre depois que o caractere atual for processado.
+Por enquanto, estamos apenas verificando os padrões mais simples, esses padrões são de apenas um ou dois caracteres em ordem. Então para gerar um _token_ `<SUM>`, por exemplo, basta: (i) verificar se o caractere atual é `'+'`; (ii) avançar para o próximo caractere; (iii) criar e retornar o _token_. É importante lembrar de avançar para o próximo caractere sempre depois que o caractere atual for processado.
 
 No caso de padrões com o mesmo prefixo, como `'='` e '`==`', só podemos retornar um _token_ `<ASSIGN>` depois de confirmar que o próximo caractere não forma o padrão do _token_ `<EQ>`. Note que quando um _token_ `<ASSIGN>` é retornado, antes não há avanço para o próximo caractere, isso acontece porque o caractere atual não faz parte desse _token_, sendo deixado para a próxima chamada.
 
@@ -220,7 +220,7 @@ if __name__ == '__main__':
 -   print(file_input)
 +
 +   #Análise Léxica
-+   lexer = Lexer(file_input)
++   lexer = Lexer(open(file_input, 'r'))
 +   token = lexer.next_token()
 +   while token.tag != Tag.EOF:
 +       print(token)

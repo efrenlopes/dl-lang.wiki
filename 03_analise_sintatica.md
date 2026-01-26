@@ -117,7 +117,7 @@ import sys
 if __name__ == '__main__':
  
      #Análise Léxica
-     lexer = Lexer(file_input)
+     lexer = Lexer(open(file_input, 'r'))
 -    token = lexer.next_token()
 -    while token.tag != Tag.EOF:
 -        print(token)
