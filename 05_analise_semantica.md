@@ -304,23 +304,19 @@ O método `visit_assign_node()` abaixo verifica a semântica de `AssignNode`'s. 
 
 ```python
     def visit_assign_node(self, node: AssignNode):
-        #var
+        node.expr.accept(self)
         info = self.__env_top.get(node.var.name)
-        if not info:
-            self.__error(node.var.line, f'{node.var.name} não declarada!')
-        else:
+        if info:
             node.var.type = info.type
             node.var.scope = info.scope
-            info.initialized = True
-        #expr
-        node.expr.accept(self)
-        #Erro
-        if node.var.type != Type.common_type(node.var.type, node.expr.type):
-            self.__error(node.line, 'Tipo da variável incompatível com o tipo da expressão')
-        else:            
-            #widen
-            node.expr = Checker.widening(node.expr, node.var.type)
-            info.initialized = True
+            if node.var.type != Type.common_type(node.var.type, node.expr.type):
+                self.__error(node.line, 'Tipo da variável incompatível com o tipo da expressão')
+            else:            
+                #widen
+                node.expr = Checker.widening(node.expr, node.var.type)
+                info.initialized = True
+        else:
+            self.__error(node.var.line, f'"{node.var.name}" não declarada!')
 
     @staticmethod
     def widening(expr: ExprNode, type: Type):
@@ -331,10 +327,7 @@ O método `visit_assign_node()` abaixo verifica a semântica de `AssignNode`'s. 
         return w
 ```
 
-Como sabemos, uma atribuição envolve dois elementos: a variável de destino e a expressão que gera o valor. Logo, o método `visit_assign_node()` verifica primeiramente se a variável de destino foi declarada; em caso positivo, os dados são copiados para o nó a partir da tabela de símbolos; caso contrário, um erro é reportado.
-
-A avaliação da expressão é delegada ao seu respectivo método de visita, que define o seu tipo.
-
+Como sabemos, uma atribuição envolve dois elementos: a variável de destino e a expressão que gera o valor. Então o método `visit_assign_node()` delega a avaliação da expressão ao seu respectivo método de visita, que define o seu tipo. Depois ele verifica se a variável de destino foi declarada; em caso positivo, os dados são copiados para o nó a partir da tabela de símbolos; caso contrário, um erro é reportado.
 
 Para uma atribuição ser possível é necessários que os tipos da variável e da expressão sejam compatíveis. Na linguagem DL, dois tipos são compatíveis se: (i) os dois tipos são iguais; (ii) ou os dois tipos são numéricos. 
 
