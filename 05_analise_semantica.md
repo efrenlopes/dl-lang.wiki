@@ -24,7 +24,7 @@ class TypeCategory(IntEnum):
     BOOLEAN = auto()
     INTEGRAL = auto()
     FLOATING = auto()
-
+    UNDEF = auto()
 
 class Type:
     MIN_INT  = -2147483648
@@ -55,6 +55,10 @@ class Type:
     def is_numeric(self):
         return self.is_integral or self.is_float
     
+    @property
+    def is_undef(self):
+        return self.category == TypeCategory.UNDEF    
+    
     def __str__(self):
         return self.name
 
@@ -66,24 +70,27 @@ class Type:
         match tag:
             case Tag.INT | Tag.LIT_INT: 
                 return Type.INT
-            case Tag.REAL | Tag.LIT_REAL: 
+            case Tag.REAL | Tag.LIT_REAL:
                 return Type.REAL
             case Tag.BOOL | Tag.LIT_TRUE | Tag.LIT_FALSE: 
                 return Type.BOOL
-        return None
+        return Type.UNDEF
 
     @staticmethod
     def common_type(t1: 'Type', t2: 'Type'):
         if t1 == t2:
             return t1
+        elif t1.is_undef or t2.is_undef:
+            return Type.is_undef
         elif t1.is_numeric and t2.is_numeric:
             return t1 if t1.rank > t2.rank else t2
-        return None       
+        return Type.UNDEF
 
 
 Type.BOOL   = Type('bool', TypeCategory.BOOLEAN,  4, False, 0)
 Type.INT    = Type('int', TypeCategory.INTEGRAL, 4, True, 5)
 Type.REAL   = Type('real', TypeCategory.FLOATING, 8, True, 9)
+Type.UNDEF  = Type('undef', TypeCategory.UNDEF, 0, False, 0)
 ```
 
 
@@ -95,7 +102,7 @@ O método estático `tag_to_type()` faz a ponte entre a análise léxica e a an�
 
 Já o método `common_type()` é responsável por determinar o tipo resultante de operações entre dois tipos compatíveis, utilizando o `rank` para escolher o tipo de maior precedência quando ambos são numéricos. 
 
-Por fim, os tipos concretos da linguagem, como `BOOL`, `INT` e `REAL`, são definidos como instâncias únicas da classe `Type` para serem utilizadas durante o processo de compilação restante.
+Por fim, os tipos concretos da linguagem, como `BOOL`, `INT` e `REAL`, são definidos como instâncias únicas da classe `Type` para serem utilizadas durante o processo de compilação restante. O tipo `UNDEF` servirá como tipo para aqueles nós cujo o tipo não pode ser determinado.
 
 
 
@@ -277,7 +284,7 @@ Deixe o método `visit_block_node()` da classe `Checker` da seguinte forma:
 
 ### 5.3.2 - Semântica para `DeclNode`
 
-O método `visit_decl_node()` abaixo verifica a semântica de `DeclNode`'s. A ideia aqui é vasculhar o ambiente local buscando por uma variável já declarada com o mesmo nome, caso ocorra essa duplicidade, uma mensagem de erro é disparada.
+O método `visit_decl_node()` abaixo verifica a semântica de `DeclNode`'s. A ideia aqui é vasculhar o ambiente local buscando por uma variável já declarada com o mesmo nome, caso ocorra essa duplicidade, uma mensagem de erro é disparada e o tipo do nó fica indefinido.
 
 Caso não haja conflito de nome, a declaração da variável deve ser efetivada: o tipo e o escopo da variável são definidos e ela é registrada no ambiente atual (tabela de símbolos).
 
@@ -291,6 +298,7 @@ Deixe o método `visit_decl_node()` da classe `Checker` da seguinte forma:
             node.var.scope = self.__env_top.number
             self.__env_top.put(var_name, SymbolInfo(node.var.type, node.var.scope, node.line))
         else:
+            node.var.type = Type.UNDEF
             self.__error(node.line, f'"{var_name}" já declarada!')
 ```
 
@@ -309,6 +317,7 @@ O método `visit_assign_node()` abaixo verifica a semântica de `AssignNode`'s. 
         if info:
             node.var.type = info.type
             node.var.scope = info.scope
+            info.initialized = True
             if node.var.type != Type.common_type(node.var.type, node.expr.type):
                 self.__error(node.line, 'Tipo da variável incompatível com o tipo da expressão')
             else:            
@@ -316,7 +325,8 @@ O método `visit_assign_node()` abaixo verifica a semântica de `AssignNode`'s. 
                 node.expr = Checker.widening(node.expr, node.var.type)
                 info.initialized = True
         else:
-            self.__error(node.var.line, f'"{node.var.name}" não declarada!')
+            node.var.type = Type.UNDEF
+            self.__error(node.var.line, f'{node.var.name} não declarada!')
 
     @staticmethod
     def widening(expr: ExprNode, type: Type):
@@ -349,14 +359,15 @@ O primeiro nó do tipo expressão que vamos analisar é o `VarNode` através do 
 ```python
     def visit_var_node(self, node: VarNode):
         info = self.__env_top.get(node.name)
-        if not info:
-            self.__error(node.line, f'{node.name} não declarada!')
-        else:
+        if info:
             node.type = info.type
             node.scope = info.scope
             info.used = True
             if not info.initialized:
-                    self.__error(node.line, f'{node.name} não inicializada!')    
+                self.__error(node.line, f'{node.name} não inicializada!')
+        else:
+            node.type = Type.UNDEF
+            self.__error(node.line, f'{node.name} não declarada!')
 ```
 
 A primeira coisa que o método faz é consultar a tabela de símbolos para garantir que a variável foi declarada. Caso ela tenha sido declarada, as informações da tabela de símbolos (tipo e escopo) são copiadas para o nó e a variável é marcada como utilizada. Um outro erro pode acontecer, se a variável foi declarada, mas não tem um valor.
@@ -407,26 +418,28 @@ O método `visit_binary_node()` abaixo verifica a semântica de `BinaryNode`'s. 
     def visit_binary_node(self, node: BinaryNode):
         node.expr1.accept(self)
         node.expr2.accept(self)
-        
+
         t1 = node.expr1.type
         t2 = node.expr2.type
         common_type = Type.common_type(t1, t2)
         
+        node_type = Type.UNDEF
         match node.operator:
             case '|':
                 if t1.is_boolean and t2.is_boolean:
-                    node.type = Type.BOOL
+                    node_type = Type.BOOL
             case '==':
                 if common_type:
-                    node.type = Type.BOOL
+                    node_type = Type.BOOL
             case '+' | '-' | '*':
                 if t1.is_numeric and t2.is_numeric:
-                    node.type = common_type
+                    node_type = common_type
             case '>' | '<':
                 if t1.is_numeric and t2.is_numeric:
-                    node.type = Type.BOOL
+                    node_type = Type.BOOL
         
-        if not node.type:
+        node.type = node_type
+        if node.type.is_undef:
             self.__error(node.line, f'Operação {node.operator} com operandos inválidos')
         else:
             node.expr1 = Checker.widening(node.expr1, common_type)

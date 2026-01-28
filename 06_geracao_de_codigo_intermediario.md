@@ -553,12 +553,12 @@ Para processar as operações lógicas e aritméticas presentes no IC, vamos pre
     @staticmethod
     def operate(op: str, value1, value2):
         value = IC.OPS[op](value1, value2)
-        if isinstance(value, int):
+        if isinstance(value, bool):
+            return value
+        elif isinstance(value, int):
             return c_int32(value).value
         elif isinstance(value, float):
             return c_double(value).value
-        elif isinstance(value, bool):
-            return value
 ```
 
 O atributo `OPS` é um dicionário que mapeia o símbolo de uma operação com uma função. Esse mapa é usado no método estático `operate()` que calcula uma operação do tipo `a + b` e retorna o resultado. Para garantir que os valores inteiros e reais sejam de 32 e 64 bits respectivamente, são usados os `c_types` (`c_int32` e `c_double`).
@@ -601,7 +601,10 @@ O método `interpret()` abaixo é o responsável por fazer a interpretação do 
                 index = self.__label_map[result]
                 continue
             elif op == 'print':
-                print('output:', value1)
+                if isinstance(value1, float):
+                    print(f'output: {value1:.4f}')
+                else:
+                    print(f'output: {int(value1)}')
             elif op == 'convert':
                 vars[result] = float(value1)
             elif op == '=':
