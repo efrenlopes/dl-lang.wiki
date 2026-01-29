@@ -19,10 +19,10 @@ Quando há mais variáveis vivas simultaneamente do que registradores disponíve
 
 O Teste de Vivacidade (ou análise de _Liveness_) é uma técnica essencial para a alocação de registradores. O seu algoritmo utiliza uma abordagem linear simples para determinar o intervalo de vida (_live range_) de cada temporário no código TAC.
 
-Crie o arquivo `src/dl/codegen/live_range.py` e acrescente o código da classe `LiveRange` abaixo:
+Crie o arquivo `src/dlc/codegen/live_range.py` e acrescente o código da classe `LiveRange` abaixo:
 
 ```python
-from dl.inter.ic import IC
+from dlc.inter.ic import IC
 
 class LiveRange:
     def __init__(self):
@@ -110,7 +110,7 @@ A seguir temos um exemplo de entrada (TAC) e saída (intervalo de vida) do méto
 
 A alocação de registradores por `Linear Scan` é uma alternativa eficiente e veloz à complexa coloração de grafos. Em vez de construir uma rede de interferências, ela processa os intervalos de vida linearmente. A alocação de registradores é implementada na classe `LinearScanRegisterAllocation`.
 
-Crie o arquivo `src/dl/codegen/reg_alloc.py` e coloque o seguinte código:
+Crie o arquivo `src/dlc/codegen/reg_alloc.py` e coloque o seguinte código:
 
 ```python
 class LinearScanRegisterAllocation:
@@ -166,13 +166,13 @@ O código lida com o limite físico do _hardware_ através das seguintes regras:
 
 ## 7.3 - Geração de código x64
 
-A geração de código é implementada na classe `X64CodeGenerator`. Crie o arquivo `src/dl/codegen/x64_codegen.py` e coloque nele o seguinte código:
+A geração de código é implementada na classe `X64CodeGenerator`. Crie o arquivo `src/dlc/codegen/x64_codegen.py` e coloque nele o seguinte código:
 
 ```python
-from dl.semantic.type import Type
-from dl.inter.ic import IC
-from dl.codegen.live_range import LiveRange
-from dl.codegen.reg_alloc import LinearScanRegisterAllocation
+from dlc.semantic.type import Type
+from dlc.inter.ic import IC
+from dlc.codegen.live_range import LiveRange
+from dlc.codegen.reg_alloc import LinearScanRegisterAllocation
 
 
 class X64CodeGenerator():
@@ -332,11 +332,11 @@ A tradução é simplificada pelo uso dos dicionários `OP_ARITH` e `OP_REL`, qu
 Por fim, para vermos o resultado da geração de código, precisamos efetivar a geração de código no módulo principal. O código completo e final do módulo `__main__py` é o seguinte:
 
 ```python
-from dl.lex.lexer import Lexer
-from dl.syntax.parser import Parser
-from dl.semantic.checker import Checker
-from dl.inter.ic import IC
-from dl.codegen.x64_codegen import X64CodeGenerator
+from dlc.lex.lexer import Lexer
+from dlc.syntax.parser import Parser
+from dlc.semantic.checker import Checker
+from dlc.inter.ic import IC
+from dlc.codegen.x64_codegen import X64CodeGenerator
 from pathlib import Path
 import sys
 import subprocess

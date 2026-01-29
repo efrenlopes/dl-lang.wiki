@@ -117,11 +117,11 @@ print t1
 ## 6.2 - Implementando os operandos
 Note que, dependendo da operação: o operando `result` pode ser um temporário, um rótulo ou até nulo; os operandos `arg1` e `arg2` podem ser um temporário, um valor constante ou nulo. Para gerar o código intermediário será muito útil distinguir esses operandos de forma fácil, por isso vamos criar algumas classes para eles.
 
-Crie o arquivo `src/dl/inter/operand.py` com o conteúdo a seguir:
+Crie o arquivo `src/dlc/inter/operand.py` com o conteúdo a seguir:
 
 ```python
 from abc import ABC, abstractmethod
-from dl.semantic.type import Type
+from dlc.semantic.type import Type
 
 
 class Op(ABC):
@@ -230,10 +230,10 @@ A classe `Empty` serve para gerar o objeto que fará o papel do operando ausente
 
 A estrutura chamada de quádrupla é apenas uma das formas de se representar instruções TAC. Aqui nós usaremos quádruplas, mas chamaremos a classe por um nome mais genérico e conhecido, que é instrução.
 
-Crie o arquivo `src/dl/inter/instr.py` com o conteúdo abaixo:
+Crie o arquivo `src/dlc/inter/instr.py` com o conteúdo abaixo:
 
 ```python
-from dl.inter.operand import Op
+from dlc.inter.operand import Op
 
 class Instr:
     def __init__(self, op: str, arg1: Op, arg2: Op, result: Op):
@@ -287,15 +287,15 @@ a classe `Instr` é bem simples, ela basicamente armazena o operador e os operan
 
 ## 6.4 - Implementando o gerador de código intermediário
 
-Uma vez que já temos as estruturas para receber o código intermediário, vamos implementar a classe que gera esse código. Vamos chamar essa classe de `IC`, crie o arquivo `src/dl/inter/ic.py` com o seguinte conteúdo:
+Uma vez que já temos as estruturas para receber o código intermediário, vamos implementar a classe que gera esse código. Vamos chamar essa classe de `IC`, crie o arquivo `src/dlc/inter/ic.py` com o seguinte conteúdo:
 
 ```python
-from dl.lex.tag import Tag
-from dl.tree.ast import AST
-from dl.semantic.type import Type
-from dl.inter.operand import Op, Temp, Const, Label
-from dl.inter.instr import Instr
-from dl.tree.nodes import Visitor, ProgramNode, BlockNode, DeclNode, AssignNode, IfNode, ConvertNode, VarNode, BinaryNode, LiteralNode
+from dlc.lex.tag import Tag
+from dlc.tree.ast import AST
+from dlc.semantic.type import Type
+from dlc.inter.operand import Op, Temp, Const, Label
+from dlc.inter.instr import Instr
+from dlc.tree.nodes import Visitor, ProgramNode, BlockNode, DeclNode, AssignNode, IfNode, ConvertNode, VarNode, BinaryNode, LiteralNode
 from ctypes import c_int32, c_double
 
 
@@ -392,10 +392,10 @@ Uma atribuição DL na forma `a = b` gera uma instrução TAC `%1 = %2`, sendo s
 Faça as inclusões abaixo no módulo `__main__.py` para chamar o gerador de código intermediário e imprimir o código TAC
 
 ```diff
- from dl.lex.lexer import Lexer
- from dl.syntax.parser import Parser
- from dl.semantic.checker import Checker
-+from dl.inter.ic import IC
+ from dlc.lex.lexer import Lexer
+ from dlc.syntax.parser import Parser
+ from dlc.semantic.checker import Checker
++from dlc.inter.ic import IC
  
  if __name__ == '__main__':
     ...

@@ -140,9 +140,9 @@ Node
 
 Depois que a AST for construída, ela será usada pelas próximas etapas do processo de compilação. Para tornar esse processo de percorrer a árvore mais inteligente usaremos o padrão de projetos _Visitor_ ([https://refactoring.guru/design-patterns/visitor](https://refactoring.guru/design-patterns/visitor)).
 
-Sendo assim, vamos criar o arquivo `src/dl/tree/visitor.py` para criar a classe abstrata `Visitor`, que deverá ser implementada por qualquer módulo que se propor a analisar a AST. Essa classe basicamente define para cada nó a assinatura de um método que terá a lógica de visita desse respetivo nó. Coloque o seguinte código nesse arquivo:
+Sendo assim, vamos criar o arquivo `src/dlc/tree/visitor.py` para criar a classe abstrata `Visitor`, que deverá ser implementada por qualquer módulo que se propor a analisar a AST. Essa classe basicamente define para cada nó a assinatura de um método que terá a lógica de visita desse respetivo nó. Coloque o seguinte código nesse arquivo:
 
-Dessa forma, crie o arquivo `src/dl/tree/visitor.py` contendo a classe abstrata `Visitor`. Ela deverá ser implementada por qualquer módulo que se proponha a analisar a AST. Essa classe apenas define a assinatura de um método de visita para cada tipo de nó, permitindo que a lógica de processamento seja isolada da estrutura da árvore. Coloque o seguinte código no arquivo `visitor.py`:
+Dessa forma, crie o arquivo `src/dlc/tree/visitor.py` contendo a classe abstrata `Visitor`. Ela deverá ser implementada por qualquer módulo que se proponha a analisar a AST. Essa classe apenas define a assinatura de um método de visita para cada tipo de nó, permitindo que a lógica de processamento seja isolada da estrutura da árvore. Coloque o seguinte código no arquivo `visitor.py`:
 
 ```python
 from abc import ABC, abstractmethod
@@ -184,12 +184,12 @@ class Visitor(ABC):
 
 ### 4.4.1 - `Node`
 
-Como dito antes `Node` é a base abstrata de qualquer nó. Todas classes de nós serão colocadas no arquivo `src/dl/tree/nodes.py`. Crie esse arquivo e coloque o seguinte código nele:
+Como dito antes `Node` é a base abstrata de qualquer nó. Todas classes de nós serão colocadas no arquivo `src/dlc/tree/nodes.py`. Crie esse arquivo e coloque o seguinte código nele:
 
 ```python
 from abc import ABC, abstractmethod
-from dl.lex.lexer import Token
-from dl.tree.visitor import Visitor
+from dlc.lex.lexer import Token
+from dlc.tree.visitor import Visitor
 
 
 class Node(ABC):
@@ -500,10 +500,10 @@ class WriteNode(StmtNode):
 
 ## 4.5 - Implementando a árvore
 
-Agora precisamos da classe `AST` que representa a árvore sintática em si. Crie o arquivo `src/dl/tree/ast.py` e coloque nele o código abaixo da classe `AST`.
+Agora precisamos da classe `AST` que representa a árvore sintática em si. Crie o arquivo `src/dlc/tree/ast.py` e coloque nele o código abaixo da classe `AST`.
 
 ```python
-from dl.tree.nodes import Node
+from dlc.tree.nodes import Node
 
 class AST:
     
@@ -539,9 +539,9 @@ A construção da árvore sintática se dará toda no `Parser`. A ideia agora é
 No `Parser` será definido um novo atributo para a árvore sintática. O método `__parse()` agora não deve apenas chamar `__program()`, esse também pega o nó retornado por ele e constrói a AST.
 
 ```diff
- from dl.lex.tag import Tag
-+from dl.tree.ast import AST
-+from dl.tree.nodes import (
+ from dlc.lex.tag import Tag
++from dlc.tree.ast import AST
++from dlc.tree.nodes import (
 +    ProgramNode,
 +    BlockNode,
 +    VarNode,
@@ -591,8 +591,8 @@ Vamos alterar também o módulo `__main__.py` para incluir a impressão da AST. 
 
 ```python
 import sys
-from dl.lex.lexer import Lexer
-from dl.syntax.parser import Parser
+from dlc.lex.lexer import Lexer
+from dlc.syntax.parser import Parser
 
 if __name__ == '__main__':
     #Entrada

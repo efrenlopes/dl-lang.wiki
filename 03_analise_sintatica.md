@@ -41,10 +41,10 @@ De forma mais explícita, o _parser_ tem três tarefas principais: (i) verificar
 
 Praticamente toda a verificação de sintaxe se dá no módulo `Parser`, que será implementado como um **analisador sintático preditivo**. Para isso, precisamos que a gramática esteja na forma LL(1), sendo que a gramática apresentada acima não está neste forma. Transformaremos as regras dessa gramática para LL(1) sempre que necessário, a medida que formos implementado suas regras no _parser_.
 
-Crie o arquivo `src/dl/syntax/parser.py` e nele a classe `Parser` com o seguinte código:
+Crie o arquivo `src/dlc/syntax/parser.py` e nele a classe `Parser` com o seguinte código:
 
 ```python
-from dl.lex.tag import Tag
+from dlc.lex.tag import Tag
 
 class Parser:
     
@@ -110,9 +110,9 @@ Para nosso compilador começar a fazer a análise léxica, precisamos chamar o _
 
 ```diff
 import sys
-- from dl.lex.lexer import Lexer, Tag
-+ from dl.lex.lexer import Lexer
-+ from dl.syntax.parser import Parser
+- from dlc.lex.lexer import Lexer, Tag
++ from dlc.lex.lexer import Lexer
++ from dlc.syntax.parser import Parser
  
 if __name__ == '__main__':
  

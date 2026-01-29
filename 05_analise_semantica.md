@@ -14,11 +14,11 @@ O componente responsável pela análise semântica e geralmente chamado de _chec
 
 Antes da análise semântica, palavras como inteiro ou real ou mesmo literais numéricos existem apenas como lexemas reconhecidos _lexer_ e organizados pelo _parser_. Nessa fase, o compilador sabe que algo é um identificador ou um literal, mas ainda não atribui a isso um significado de tipo no sentido semântico. Ou seja, inteiro é apenas um símbolo da gramática, não um objeto que descreve tamanho, categoria, ou regras de uso. O papel central do _checker_ é justamente transformar essas ocorrências sintáticas em informações de tipo reais.
 
-Para isso, criaremos a classe `Type` no arquivo `src/dl/semantic/type.py` da seguinte forma:
+Para isso, criaremos a classe `Type` no arquivo `src/dlc/semantic/type.py` da seguinte forma:
 
 ```python
 from enum import IntEnum, auto
-from dl.lex.tag import Tag
+from dlc.lex.tag import Tag
 
 class TypeCategory(IntEnum):
     BOOLEAN = auto()
@@ -112,10 +112,10 @@ O gerenciamento de símbolos é responsável por registrar os identificadores de
 
 Os escopos definem a visibilidade desses identificadores e são organizados de forma hierárquica, permitindo resolver corretamente nomes em blocos aninhados. Esse processo garante que variáveis sejam declaradas antes do uso e respeitem as regras de visibilidade da linguagem.
 
-A classe `Env` abaixo representa a estrutura de gerenciamento de símbolo do nosso compilador. Crie o arquivo `src/dl/semantic/env.py` e coloque o seguinte código nele:
+A classe `Env` abaixo representa a estrutura de gerenciamento de símbolo do nosso compilador. Crie o arquivo `src/dlc/semantic/env.py` e coloque o seguinte código nele:
 
 ```python
-from dl.semantic.type import Type
+from dlc.semantic.type import Type
 
 class SymbolInfo:
     def __init__(self, type: Type, scope: int, declaration_line: int):
@@ -164,14 +164,14 @@ O método `put()` da classe Env permite inserir novos símbolos ao escopo. Já o
 
 ## 5.3 - Analisador Semântico
 
-A análise semântica será realizada pela classe `Checker`. Crie o arquivo `src/dl/semantic/checker.py` com o seguinte conteúdo:
+A análise semântica será realizada pela classe `Checker`. Crie o arquivo `src/dlc/semantic/checker.py` com o seguinte conteúdo:
 
 ```python
-from dl.lex.tag import Tag
-from dl.semantic.env import Env, SymbolInfo
-from dl.semantic.type import Type
-from dl.tree.ast import AST
-from dl.tree.nodes import Visitor, ProgramNode, BlockNode, DeclNode, AssignNode, IfNode, WriteNode, VarNode, LiteralNode, BinaryNode, ConvertNode, ExprNode
+from dlc.lex.tag import Tag
+from dlc.semantic.env import Env, SymbolInfo
+from dlc.semantic.type import Type
+from dlc.tree.ast import AST
+from dlc.tree.nodes import Visitor, ProgramNode, BlockNode, DeclNode, AssignNode, IfNode, WriteNode, VarNode, LiteralNode, BinaryNode, ConvertNode, ExprNode
 
 
 class Checker(Visitor):
@@ -224,9 +224,9 @@ Vamos aproveitar para iniciar a análise semântica no módulo `__main__.py`. Ne
 
 ```python
 import sys
-from dl.lex.lexer import Lexer
-from dl.syntax.parser import Parser
-from dl.semantic.checker import Checker
+from dlc.lex.lexer import Lexer
+from dlc.syntax.parser import Parser
+from dlc.semantic.checker import Checker
 
 if __name__ == '__main__':
     #Entrada

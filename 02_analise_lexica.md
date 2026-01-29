@@ -54,7 +54,7 @@ fim.
 
 ## Classe `Tag`
 
-Para iniciar a implementação do nosso _lexer_, criaremos uma classe chamada `Tag` para enumerar todos os _tags_ de que precisaremos. Vamos começar por aqueles que têm um padrão mais simples, como os _tags_ para operadores e delimitadores. Para isso, crie o arquivo `src/dl/lex/tag.py` com o seguinte código:
+Para iniciar a implementação do nosso _lexer_, criaremos uma classe chamada `Tag` para enumerar todos os _tags_ de que precisaremos. Vamos começar por aqueles que têm um padrão mais simples, como os _tags_ para operadores e delimitadores. Para isso, crie o arquivo `src/dlc/lex/tag.py` com o seguinte código:
 
 ```python
 from enum import Enum, auto
@@ -93,10 +93,10 @@ Sempre que precisarmos detectar algum outro tipo de _token_, voltaremos nessa cl
 
 ## Classe `Token`
 
-A classe `Token` deve ser uma estrutura para guardar a _tag_, o lexema e a linha de um _token_. Para isso, crie o arquivo `src/dl/lex/token.py` com o seguinte conteúdo:
+A classe `Token` deve ser uma estrutura para guardar a _tag_, o lexema e a linha de um _token_. Para isso, crie o arquivo `src/dlc/lex/token.py` com o seguinte conteúdo:
 
 ```python
-from dl.lex.tag import Tag
+from dlc.lex.tag import Tag
 
 class Token:
     
@@ -118,11 +118,11 @@ A partir dessa classe `Token` já podemos instanciar qualquer tipo de _token_ qu
 
 ## Classe `Lexer`
 
-A classe `Lexer` é a que de fato processa o código-fonte procurando por padrões. Crie o arquivo `src/dl/lex/lexer.py` com o seguinte conteúdo:
+A classe `Lexer` é a que de fato processa o código-fonte procurando por padrões. Crie o arquivo `src/dlc/lex/lexer.py` com o seguinte conteúdo:
 
 ```python
-from dl.lex.tag import Tag
-from dl.lex.token import Token
+from dlc.lex.tag import Tag
+from dlc.lex.token import Token
 
 class Lexer:
     EOF_CHAR = ''
@@ -208,7 +208,7 @@ Nesse momento o _lexer_ já deve poder gerar alguns _tokens_ de um código-fonte
 
 ```diff
 import sys
-+from dl.lex.lexer import Lexer, Tag
++from dlc.lex.lexer import Lexer, Tag
 
 if __name__ == '__main__':
     #Entrada

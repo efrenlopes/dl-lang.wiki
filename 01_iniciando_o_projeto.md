@@ -7,12 +7,12 @@ Para desenvolver esse projeto vamos precisar apenas do:
 
 
 ## Criando e estruturando do projeto
-Vamos usar a convenção _src layout_ para organizar nosso projeto. Teremos a pasta `src` para conter o código do compilador, a pasta `tests` para o caso de precisarmos fazer algum teste unitário, e a pasta 'tests/inputs' para guardar os códigos fontes que servirão de entrada para o compilador durante os testes. Portanto, crie uma pasta para o projeto chamada `dl-lang`, abra-a no VsCode e crie nela a seguinte estrutura:
+Vamos usar a convenção _src layout_ para organizar nosso projeto. Teremos a pasta `src` para conter o código do compilador, a pasta `tests` para o caso de precisarmos fazer algum teste unitário, e a pasta 'tests/inputs' para guardar os códigos fontes que servirão de entrada para o compilador durante os testes. Portanto, crie uma pasta para o projeto chamada `dl-compiler`, abra-a no VsCode e crie nela a seguinte estrutura:
 
 ```
-dl-lang
+dl-compiler
 ├── src/
-│   └── dl/
+│   └── dlc/
 │       └── __main__.py
 └── tests/
     └── inputs/
@@ -27,14 +27,14 @@ if __name__ == '__main__':
 
 
 ## Executar
-Para executar o projeto, abra o terminal do VsCode e a partir da pasta `dl-lang` e rode o comando abaixo caso esteja usando Ubuntu
+Para executar o projeto, abra o terminal do VsCode e a partir da pasta `dl-compiler` e rode o comando abaixo caso esteja usando Ubuntu
 ```bash
-PYTHONPATH=src python -m dl
+PYTHONPATH=src python -m dlc
 ```
 
 se estiver usando o Windows rode o comando
 ```powershell
-$env:PYTHONPATH="src"; python -m dl
+$env:PYTHONPATH="src"; python -m dlc
 ```
 
 Se você vir no terminal a saída **Hello compiler!** então está tudo certo.
@@ -81,14 +81,14 @@ Se executarmos o projeto sem passar o argumento, obtemos uma mensagem de erro, c
 
 
 ```bash
-$ PYTHONPATH=src python -m dl
+$ PYTHONPATH=src python -m dlc
 Argumentos inválidos! Esperado um caminho de arquivo para um programa na linguagem DL.
 ```
 
 Mas se executarmos o projeto passando corretamente o argumento, o texto desse argumento é impresso no terminal, como no caso abaixo.
 
 ```bash
-$ PYTHONPATH=src python -m dl tests/inputs/prog.dl
+$ PYTHONPATH=src python -m dlc tests/inputs/prog.dl
 tests/inputs/prog.dl
 ``` 
 
@@ -102,10 +102,10 @@ Para executarmos o projeto mais rapidamente usando os botões ou atalhos do VsCo
     "configurations": [
 
         {
-            "name": "Python Debugger: dl (module)",
+            "name": "Python Debugger: dlc (module)",
             "type": "debugpy",
             "request": "launch",
-            "module": "dl",
+            "module": "dlc",
             "env": {
                 "PYTHONPATH": "src"
             },            

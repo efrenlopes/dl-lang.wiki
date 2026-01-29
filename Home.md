@@ -1,1 +1,1 @@
-Welcome to the dl-lang wiki!
+Welcome to the dl-compiler wiki!
