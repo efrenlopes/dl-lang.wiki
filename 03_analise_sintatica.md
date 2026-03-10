@@ -6,7 +6,7 @@ A análise sintática é considerada como a segunda etapa do processo de compila
 
 O _parser_ analisa a sequência de _tokens_ para determinar se a sua estrutura gramatical está de acordo com uma determinada gramática, apontando erros caso eles ocorram.
 
-A gramática da linguagem é fundamental nesta etapa, pois ela serve de guia. Por isso, aqui está novamente a gramática da linguagem DL.
+A gramática da linguagem é fundamental nesta etapa, pois ela serve de guia. Por isso, a gramática da linguagem DL é apresentada abaixo. Crie o arquivo `README.md` na raiz do projeto e coloque a gramática em um bloco `bnf`.
 
 
 ```bnf
@@ -66,7 +66,12 @@ class Parser:
     def __match(self, tag: Tag):
         if self.lookahead.tag == tag:
             return self.__move()
-        self.__error(self.lookahead.line, f'"{self.lookahead.lexeme}" inesperado')
+        if self.lookahead.lexeme:
+            s = self.lookahead.lexeme
+        else:
+            s = self.lookahead.tag.value
+        self.__error(self.lookahead.line, f'"{s}" inesperado')
+
 
     def __parse(self):
         self.__program()
@@ -183,7 +188,7 @@ Execute o projeto e veja que a compilação será finalizada sem erros. Você po
 
 ## 3.5 - Análise sintática do `BLOCK`
 
-Até o momento nosso compilador consegue reconhecer apenas o cabeçalho do programa com uma única declaração de variáveis. A ideia agora é superar o limite do comando unitário, possibilitando o uso de múltiplos comandos. Isso é feito a partir de blocos que delimitam uma lista de comandos, como mostrado no fragmento de gramática abaixo:
+Até o momento nosso compilador consegue reconhecer apenas o cabeçalho do programa com uma única declaração de variável. A ideia agora é superar o limite do comando unitário, possibilitando o uso de múltiplos comandos. Isso é feito a partir de blocos que delimitam uma lista de comandos, como mostrado no fragmento de gramática abaixo:
 
 ```bnf
 <BLOCK>     ::= "inicio" <STMTS> "fim"

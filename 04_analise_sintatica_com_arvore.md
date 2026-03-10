@@ -285,8 +285,13 @@ class LiteralNode(ExprNode):
 
     @property
     def raw_value(self):
-        return self.token.lexeme
-    
+        if self.token.tag == Tag.LIT_TRUE:
+            return Tag.LIT_TRUE.value
+        elif self.token.tag == Tag.LIT_FALSE:
+            return Tag.LIT_FALSE.value
+        else:
+            return self.token.lexeme
+
     def accept(self, visitor: Visitor):
         return visitor.visit_literal_node(self)
     
@@ -312,15 +317,15 @@ class BinaryNode(ExprNode):
 
     @property
     def operator(self):
-        return self.token.lexeme
+        return self.token.tag
     
     def accept(self, visitor: Visitor):
         return visitor.visit_binary_node(self)
 
     def __str__(self):
         if self.type:
-            return f'{self.operator}:{self.type}'
-        return self.operator
+            return f'{self.operator.value}:{self.type}'
+        return self.operator.value
 ```
 
 Como dito antes, esse nó representa operações binárias. Sendo assim, ele define um atributo `expr1` que é o operando da esquerda e o atributo `expr2` que é o operando da direita. A operador fica registrado no _token_ que originou o nó. Note que `expr1` e `expr2` são do tipo `ExprNode`, isso quer dizer que eles podem ser qualquer tipo de expressão, inclusive outro `ExprNode`.
@@ -349,7 +354,17 @@ Nessa pequena árvore, o nó com o símbolo `=` é um `AssignNode` que tem como 
 ### 4.4.5 - `ConvertNode`
 
 
-O último nó do tipo expressão é o `ConvertNode` e, como dito antes, se trata de uma operação implícita que será realizada pela análise semântica. Adicione o código da classe `ConvertNode` abaixo ao arquivo `nodes.py`.
+O último nó do tipo expressão é o `ConvertNode` e, como dito antes, se trata de uma operação implícita que será realizada pela análise semântica. Como estamos usando _tags_ como operadores, precisamos adicionar uma _tag_ chamada `CONVERT` na enumeração `Tag` da seguinte forma:
+```python
+from enum import Enum, auto
+
+class Tag(Enum):
+    ...
+    CONVERT = auto()
+    ...
+```
+
+ Adicione o código da classe `ConvertNode` abaixo ao arquivo `nodes.py`.
 
 ```python
 class ConvertNode(ExprNode):
@@ -359,15 +374,15 @@ class ConvertNode(ExprNode):
 
     @property
     def operator(self):
-        if self.type:
-            return f'convert:{self.type}'        
-        return 'convert'
+        return Tag.CONVERT
     
     def accept(self, visitor: Visitor):
         return visitor.visit_convert_node(self)
 
     def __str__(self):
-        return self.operator
+        if self.type:
+            return f'{Tag.CONVERT.name}:{self.type}'        
+        return Tag.CONVERT.name
 ```
 
 Esse nó não é gerado a partir do _lexer_, portanto não há _token_ vinculado a ele. Tudo o que ele tem é uma expressão. A ideia é que esse nó represente uma conversão de tipo dessa expressão que ele tem.
@@ -498,7 +513,7 @@ class WriteNode(StmtNode):
 
 
 
-## 4.5 - Implementando a árvore
+## 4.5 - Classe `AST`
 
 Agora precisamos da classe `AST` que representa a árvore sintática em si. Crie o arquivo `src/dlc/tree/ast.py` e coloque nele o código abaixo da classe `AST`.
 

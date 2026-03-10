@@ -78,7 +78,9 @@ class Type:
 
     @staticmethod
     def common_type(t1: 'Type', t2: 'Type'):
-        if t1 == t2:
+        if not t1 or not t2:
+            return Type.UNDEF
+        elif t1 == t2:
             return t1
         elif t1.is_undef or t2.is_undef:
             return Type.is_undef
@@ -323,7 +325,6 @@ O método `visit_assign_node()` abaixo verifica a semântica de `AssignNode`'s. 
             else:            
                 #widen
                 node.expr = Checker.widening(node.expr, node.var.type)
-                info.initialized = True
         else:
             node.var.type = Type.UNDEF
             self.__error(node.var.line, f'{node.var.name} não declarada!')
@@ -425,16 +426,16 @@ O método `visit_binary_node()` abaixo verifica a semântica de `BinaryNode`'s. 
         
         node_type = Type.UNDEF
         match node.operator:
-            case '|':
+            case Tag.OR:
                 if t1.is_boolean and t2.is_boolean:
                     node_type = Type.BOOL
-            case '==':
+            case Tag.EQ:
                 if common_type:
                     node_type = Type.BOOL
-            case '+' | '-' | '*':
+            case Tag.SUM | Tag.SUB | Tag.MUL:
                 if t1.is_numeric and t2.is_numeric:
                     node_type = common_type
-            case '>' | '<':
+            case Tag.GT | Tag.LT:
                 if t1.is_numeric and t2.is_numeric:
                     node_type = Type.BOOL
         
