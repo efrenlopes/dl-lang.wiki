@@ -1,8 +1,13 @@
 criar o projeto
-uv init --lib dl-compiler
+$ uv init --lib dl-compiler
 
-rodar o projeto
-uv run python -m dlc tests/inputs/prog.dl
+se o projeto foi clonado (nao foi criado do zero), temos que fazer
+$ uv sync
+
+no vscode, criar o launch.json e selecionar como interpreter o .venv/bin/python. Assim será possível executar o projeto com F5.
+
+rodar o projeto no terminal
+$ uv run python -m dlc tests/inputs/prog.dl
 
 
 launch.json
